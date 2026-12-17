@@ -12,6 +12,8 @@ Brazilian Portuguese.
 
 ![Coruja: live video with audio and alert settings](docs/screenshots/main-window.png)
 
+![Picture-in-Picture: the camera in a small window that stays on top of other apps](docs/screenshots/picture-in-picture.png)
+
 ## Features
 
 - Live video over RTSP (HD/SD) with automatic reconnection and full screen
