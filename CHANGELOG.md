@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- The Flathub manifest (`packaging/flatpak/`): Coruja will not be submitted to Flathub. The
+  `.flatpak` package of each release is unchanged.
+
 ## [2.0.0] - 2026-12-17
 
 **Tapo C200 is now called Coruja** ("owl" in Portuguese), with a new owl icon. The app is an
