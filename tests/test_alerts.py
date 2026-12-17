@@ -60,6 +60,7 @@ def test_apply_starts_only_the_requested_detectors(setup, monkeypatch):
     cfg, manager, _clock = setup
     started: list[str] = []
     monkeypatch.setattr(manager.cry, "start", lambda: started.append("cry"))
+    manager.cry_supported = True  # also where the AI runtime is missing (Intel Macs)
     statuses: list[str] = []
     manager.motion_status.connect(statuses.append)
 

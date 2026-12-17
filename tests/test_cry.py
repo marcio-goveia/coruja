@@ -3,8 +3,19 @@
 import numpy as np
 import pytest
 
-from tapo_c200.cry import CRY_CLASSES, YAMNET_WINDOW, CryDetector, HitVoter, load_interpreter, load_labels
+from tapo_c200.cry import (
+    CRY_CLASSES,
+    YAMNET_WINDOW,
+    CryDetector,
+    HitVoter,
+    load_interpreter,
+    load_labels,
+    runtime_available,
+)
 from tapo_c200.stream import AUDIO_RATE
+
+# LiteRT is not installed where it has no build (Intel Macs).
+needs_runtime = pytest.mark.skipif(not runtime_available(), reason="no LiteRT runtime on this platform")
 
 
 def test_voter_needs_two_hits_in_four_windows():
@@ -19,6 +30,7 @@ def test_model_has_the_crying_classes():
     assert all(name in labels for name in CRY_CLASSES)
 
 
+@needs_runtime
 @pytest.mark.parametrize("kind", ["silence", "tone", "noise"])
 def test_model_scores_non_crying_audio_low(kind):
     t = np.arange(YAMNET_WINDOW) / AUDIO_RATE
@@ -35,6 +47,7 @@ def test_model_scores_non_crying_audio_low(kind):
     assert max(scores[labels.index(name)] for name in CRY_CLASSES) < 0.15
 
 
+@needs_runtime
 def test_detector_runs_on_a_stream_of_chunks(qtbot):
     detector = CryDetector()
     scores: list[float] = []
