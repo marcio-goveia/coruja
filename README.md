@@ -1,51 +1,100 @@
 # Tapo C200 Control (Linux)
 
-App desktop (PySide6) para monitorar e controlar a câmera Tapo C200 pela rede local.
+*[Leia em português](#português)*
 
-- Vídeo ao vivo via RTSP (HD/SD), reconexão automática, tela cheia
-- Movimento (pan/tilt): direcional, setas/WASD, clique no vídeo para mirar, passo ajustável
-- Posições salvas (presets): ir, salvar, excluir
-- Privacidade, LED, detecção de movimento, rastreamento automático, visão noturna
-- Picture-in-Picture (Ctrl+P): janela flutuante sempre no topo, arrastável, com setas para mover a câmera
-- Áudio ao vivo com volume (Ctrl+M liga/desliga, também no PiP)
-- Notificações na área de trabalho, cada uma pode ser ligada/desligada:
-  - **Movimento**: análise do vídeo neste computador (padrão) ou eventos ONVIF da câmera
-  - **Bebê chorando**: IA local (YAMNet) sobre o áudio da câmera — nada vai para a nuvem
-  - sensibilidade, som do alerta, intervalo mínimo entre alertas e histórico de eventos
-- Foto (`~/Imagens/Tapo`) e gravação sem recompressão via ffmpeg (`~/Vídeos/Tapo`)
-- Calibrar motor e reiniciar a câmera
+Desktop app (PySide6) to view and control a TP-Link Tapo C200 camera over the local network.
+The user interface is in Brazilian Portuguese.
 
-## Uso
+## Features
+
+- Live video over RTSP (HD/SD) with automatic reconnection and full screen
+- Pan/tilt: direction pad, arrow keys/WASD, click on the video to aim, adjustable step
+- Saved positions (presets): go to, save, delete
+- Privacy mode, status LED, motion detection, auto tracking, night vision
+- Picture-in-Picture (Ctrl+P): floating always-on-top window, draggable, with arrows to move the camera
+- Live audio with volume control (Ctrl+M to toggle, also in the PiP window)
+- Desktop notifications, each one can be turned on or off:
+  - **Motion**: video analysis on this computer (default) or the camera's own ONVIF events
+  - **Baby crying**: on-device AI (YAMNet) on the camera audio; nothing is sent to the cloud
+  - sensitivity, alert sound, minimum interval between alerts and event history
+- Snapshots (`~/Pictures/Tapo`) and recordings without re-encoding (`~/Videos/Tapo`);
+  localized folders such as `~/Imagens` and `~/Vídeos` are used when they exist
+- Motor calibration and camera reboot
+
+## Requirements
+
+- Linux with Python 3.10+ (developed on Zorin OS 18)
+- `ffmpeg` (`sudo apt install ffmpeg`)
+- `notify-send` (libnotify) for desktop notifications
+- [`uv`](https://docs.astral.sh/uv/) is optional; `run.sh` falls back to `python3 -m venv` + `pip`
+
+## Usage
+
+    ./run.sh          # runs the app (creates .venv on first run)
+    ./install.sh      # adds "Tapo C200" to the applications menu
+
+## Credentials
+
+| Field | Where to get it | Used for |
+|---|---|---|
+| **Camera account** user/password | Tapo app › camera › Settings › Advanced settings › Camera account | RTSP (video/audio) and ONVIF events |
+| **Tapo account** password | Your TP-Link login password | Control (motor, settings), logs in as `admin` |
+
+Recent firmware requires enabling **Me › Tapo Lab › Third-Party Compatibility** in the Tapo app.
+Passwords are stored in the system keyring (GNOME Keyring); everything else goes to
+`~/.config/tapo-c200/config.json`.
+
+Too many failed login attempts make the camera block local access for about 30 minutes.
+
+## Wayland
+
+On GNOME/Wayland the app runs through XWayland so the PiP window can stay on top.
+To force native Wayland (PiP will not stay on top): `TAPO_WAYLAND=1 ./run.sh`.
+
+## Technical notes
+
+The C200 accepts only one RTSP session per stream, so the app opens a **single** ffmpeg
+connection that provides the video, the audio (16 kHz) and an MPEG-TS feed used for recording.
+
+The camera does not publish baby-cry events on the local network (only to the Tapo cloud/app),
+so detection runs locally with the YAMNet model (`tapo_c200/models/yamnet.tflite`).
+
+## License
+
+Code under the [MIT License](LICENSE). The model `tapo_c200/models/yamnet.tflite` is Google's
+YAMNet, distributed under the Apache 2.0 License.
+
+---
+
+## Português
+
+App desktop (PySide6) para monitorar e controlar a câmera TP-Link Tapo C200 pela rede local.
+A interface do app é em português.
+
+**Recursos:** vídeo ao vivo (HD/SD) com tela cheia; movimento da câmera pelo direcional,
+teclado ou clicando no vídeo; posições salvas; privacidade, LED, detecção de movimento,
+rastreamento automático e visão noturna; janela PiP sempre no topo; áudio ao vivo; fotos e
+gravação; notificações de **movimento** e de **bebê chorando** (IA local, nada vai para a
+nuvem), cada uma pode ser ligada ou desligada.
+
+**Requisitos:** Linux com Python 3.10+, `ffmpeg` e `notify-send`.
+
+**Uso:**
 
     ./run.sh          # executa (cria o .venv na 1ª vez)
     ./install.sh      # adiciona "Tapo C200" ao menu de aplicativos
 
-## Credenciais
+**Credenciais:**
 
-| Campo | Onde obter | Usado para |
-|---|---|---|
-| Usuário/senha da **conta da câmera** | App Tapo › câmera › Configurações › Configurações avançadas › Conta da câmera | RTSP (vídeo) |
-| Senha da **conta Tapo** | Senha do seu login TP-Link | Controle (motor, ajustes) — login como `admin` |
+- **Conta da câmera** (usuário e senha): app Tapo › câmera › Configurações › Configurações
+  avançadas › Conta da câmera. Usada para vídeo, áudio e eventos ONVIF.
+- **Senha da conta Tapo**: a senha do seu login TP-Link. Usada para mover a câmera e mudar
+  ajustes.
+- Em firmwares recentes, ative **Eu › Tapo Lab › Compatibilidade com terceiros** no app Tapo.
+- Muitas tentativas de login erradas bloqueiam o acesso local por cerca de 30 minutos.
 
-Firmwares recentes exigem ativar **Eu › Tapo Lab › Compatibilidade com terceiros** no app.
-Senhas ficam no chaveiro do sistema (GNOME Keyring); o resto em `~/.config/tapo-c200/config.json`.
+**Wayland:** o app roda via XWayland para o PiP ficar sempre no topo. Para usar Wayland
+nativo (sem "sempre no topo"): `TAPO_WAYLAND=1 ./run.sh`.
 
-Muitas tentativas de login erradas fazem a câmera bloquear o acesso local por ~30 min.
-
-## Wayland
-
-No GNOME/Wayland o app roda via XWayland para que o PiP possa ficar sempre no topo.
-Para forçar Wayland nativo (PiP sem "sempre no topo"): `TAPO_WAYLAND=1 ./run.sh`.
-
-## Detalhes técnicos
-
-A C200 aceita só uma conexão RTSP por stream, então o app abre **uma** conexão (ffmpeg)
-que entrega vídeo, áudio (16 kHz) e um feed MPEG-TS usado pela gravação.
-
-A câmera não envia eventos de choro pela rede local (só para a nuvem/app Tapo), por isso a
-detecção roda aqui com o modelo YAMNet (`tapo_c200/models/yamnet.tflite`, Apache 2.0).
-
-## Licença
-
-Código sob a [licença MIT](LICENSE). O modelo `tapo_c200/models/yamnet.tflite` é do Google
-(YAMNet) e é distribuído sob a licença Apache 2.0.
+**Licença:** código sob a [licença MIT](LICENSE); o modelo YAMNet é do Google, sob a licença
+Apache 2.0.
