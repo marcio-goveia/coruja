@@ -3,7 +3,7 @@
 import logging
 from collections.abc import Callable
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QCloseEvent,
     QColor,
@@ -19,6 +19,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QToolButton, QWidget
 
 from ..i18n import tr
+from .icons import icon
 from .video import VideoView
 
 log = logging.getLogger(__name__)
@@ -27,6 +28,8 @@ IDLE_HIDE_MS = 3000
 LEAVE_HIDE_MS = 120
 MIN_WIDTH = 200
 MAX_WIDTH = 1600
+BUTTON_SIZE = 30  # every overlay button: same fixed size, so icons stay centered
+ICON_SIZE = 16
 
 
 def _uses_native_wayland() -> bool:
@@ -110,8 +113,8 @@ class PipWindow(QWidget):
         self.setWindowTitle("Coruja — PiP")
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
         self.setStyleSheet("""
-            QToolButton { background: rgba(10,12,16,170); color: white; border: none;
-                          border-radius: 14px; font-size: 13pt; min-width: 28px; min-height: 28px; }
+            QToolButton { background: rgba(10,12,16,170); border: none; padding: 0;
+                          border-radius: 15px; }
             QToolButton:hover { background: rgba(59,111,216,220); }
         """)
 
@@ -123,25 +126,27 @@ class PipWindow(QWidget):
         top_layout = QHBoxLayout(self.top_bar)
         top_layout.setContentsMargins(6, 6, 6, 0)
         self.audio_button = self._tool_button(
-            "🔊", tr("Sound on/off (Ctrl+M)"), self.audio_toggle_requested.emit
+            "sound-on", tr("Sound on/off (Ctrl+M)"), self.audio_toggle_requested.emit
         )
         top_layout.addWidget(self.audio_button)
         top_layout.addStretch()
         top_layout.addWidget(
-            self._tool_button("⤢", tr("Back to the main window (double click)"), self.restore_requested.emit)
+            self._tool_button(
+                "restore", tr("Back to the main window (double click)"), self.restore_requested.emit
+            )
         )
-        top_layout.addWidget(self._tool_button("✕", tr("Close PiP"), self.close))
+        top_layout.addWidget(self._tool_button("close", tr("Close PiP"), self.close))
 
         # Edge arrows that move the camera
         self.arrows: dict[str, QToolButton] = {}
-        for key, text, dx, dy in (
-            ("left", "◀", -1, 0),
-            ("right", "▶", 1, 0),
-            ("up", "▲", 0, 1),
-            ("down", "▼", 0, -1),
+        for key, dx, dy in (
+            ("left", -1, 0),
+            ("right", 1, 0),
+            ("up", 0, 1),
+            ("down", 0, -1),
         ):
             button = self._tool_button(
-                text, tr("Move camera"), lambda _=False, dx=dx, dy=dy: self.move_requested.emit(dx, dy)
+                key, tr("Move camera"), lambda _=False, dx=dx, dy=dy: self.move_requested.emit(dx, dy)
             )
             button.setAutoRepeat(True)
             button.setAutoRepeatDelay(450)
@@ -175,16 +180,18 @@ class PipWindow(QWidget):
 
         self.resize(480, 270)
 
-    def _tool_button(self, text: str, tooltip: str, slot: Callable[..., object]) -> QToolButton:
+    def _tool_button(self, icon_name: str, tooltip: str, slot: Callable[..., object]) -> QToolButton:
         button = QToolButton(self)
-        button.setText(text)
+        button.setIcon(icon(icon_name))
+        button.setIconSize(QSize(ICON_SIZE, ICON_SIZE))
+        button.setFixedSize(BUTTON_SIZE, BUTTON_SIZE)
         button.setToolTip(tooltip)
         button.clicked.connect(slot)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         return button
 
     def set_audio_state(self, enabled: bool) -> None:
-        self.audio_button.setText("🔊" if enabled else "🔇")
+        self.audio_button.setIcon(icon("sound-on" if enabled else "sound-off"))
 
     def set_image(self, image: QImage) -> None:
         if self.isVisible():
@@ -278,7 +285,7 @@ class PipWindow(QWidget):
         width, height = self.width(), self.height()
         self.view.setGeometry(0, 0, width, height)
         self.top_bar.setGeometry(0, 0, width, 40)
-        size = 30
+        size = BUTTON_SIZE
         self.arrows["left"].setGeometry(6, (height - size) // 2, size, size)
         self.arrows["right"].setGeometry(width - size - 6, (height - size) // 2, size, size)
         self.arrows["up"].setGeometry((width - size) // 2, 42, size, size)

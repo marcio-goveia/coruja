@@ -10,6 +10,10 @@ All notable changes to this project are documented here. The format follows
 
 - Closing the app took about 3 seconds: ffmpeg was left blocked while shutting down and had
   to be killed. It now closes in a fraction of a second.
+- Picture-in-Picture: the control symbols are flat vector icons instead of text characters,
+  so they stay centered in their round buttons on Windows at any window size and display
+  scale (#2). The sound on/off button now matches the other controls instead of using a
+  color emoji.
 
 ### Removed
 
