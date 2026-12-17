@@ -22,6 +22,7 @@ from .pip import PipWindow
 from .audio import AudioPlayer, CryDetector
 from .events import LocalMotionDetector, MotionWatcher, Notifier, save_event_snapshot
 from .stream import CameraStream, ffmpeg_available
+from .tray import TrayIcon, tray_available
 from .video import VideoView
 
 ICON_PATH = Path(__file__).resolve().parent / "icon.svg"
@@ -52,6 +53,16 @@ class SettingsDialog(QDialog):
         self.inv_tilt.setChecked(cfg.invert_tilt)
         self.keyring = QCheckBox(tr("Store passwords in the system keyring"))
         self.keyring.setChecked(cfg.use_keyring)
+        self.tray_cb = QCheckBox(tr("Show icon in the system tray"))
+        self.tray_cb.setChecked(cfg.tray_enabled)
+        self.close_to_tray_cb = QCheckBox(tr("Keep running in the tray when the window is closed"))
+        self.close_to_tray_cb.setChecked(cfg.close_to_tray)
+        self.tray_cb.toggled.connect(self.close_to_tray_cb.setEnabled)
+        self.close_to_tray_cb.setEnabled(cfg.tray_enabled)
+        if not tray_available():
+            for checkbox in (self.tray_cb, self.close_to_tray_cb):
+                checkbox.setEnabled(False)
+                checkbox.setToolTip(tr("This desktop has no system tray."))
         self.language = QComboBox()
         self.language.addItem(tr("System default"), "auto")
         for code, name in i18n.LANGUAGES.items():
@@ -73,6 +84,8 @@ class SettingsDialog(QDialog):
         f.addRow("", self.inv_pan)
         f.addRow("", self.inv_tilt)
         f.addRow("", self.keyring)
+        f.addRow("", self.tray_cb)
+        f.addRow("", self.close_to_tray_cb)
         f.addRow(hint)
         bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         bb.accepted.connect(self._accept)
@@ -93,6 +106,8 @@ class SettingsDialog(QDialog):
         c.invert_tilt = self.inv_tilt.isChecked()
         c.use_keyring = self.keyring.isChecked()
         c.language = self.language.currentData()
+        c.tray_enabled = self.tray_cb.isChecked()
+        c.close_to_tray = self.close_to_tray_cb.isChecked()
         self.accept()
 
 
@@ -135,6 +150,10 @@ class MainWindow(QMainWindow):
         self._updating = False
         self.restart_requested = False
         self._was_maximized = False
+        self._quitting = False
+        self._main_visible_before_pip = True
+        self._restore_from_pip = False
+        self.tray: TrayIcon | None = None
 
         self._build_ui()
         self._build_shortcuts()
@@ -147,6 +166,7 @@ class MainWindow(QMainWindow):
         self.pip.move_requested.connect(self.step)
         self.pip.audio_toggle_requested.connect(lambda: self.audio_cb.toggle())
         self.pip.set_audio_state(self.cfg.audio_enabled)
+        self._apply_tray_settings()
 
         if self.cfg.window_geometry:
             self.restoreGeometry(QByteArray.fromBase64(self.cfg.window_geometry.encode()))
@@ -439,7 +459,7 @@ class MainWindow(QMainWindow):
         add(["Escape"], lambda: self.isFullScreen() and self.toggle_fullscreen())
         add(["Ctrl+S"], self.snapshot)
         add(["Ctrl+R"], self.toggle_record)
-        add(["Ctrl+Q"], self.close)
+        add(["Ctrl+Q"], self.quit_app)
         add(["Ctrl+P"], self.enter_pip)
         add(["Ctrl+M"], lambda: self.audio_cb.toggle())
 
@@ -503,7 +523,24 @@ class MainWindow(QMainWindow):
             h, w = stream.last_frame.shape[:2]
             self.fps_label.setText(f"{w}×{h} · {stream.fps:.0f} fps")
 
+    def _hides_to_tray(self) -> bool:
+        return (not self._quitting and not self.restart_requested and self.tray is not None
+                and self.tray.isVisible() and self.cfg.close_to_tray)
+
+    def quit_app(self):
+        self._quitting = True
+        self.close()
+
     def closeEvent(self, ev):
+        if self._hides_to_tray():
+            ev.ignore()
+            self.hide()
+            if not self.cfg.extra.get("tray_hint_shown"):
+                self.cfg.extra["tray_hint_shown"] = True
+                self.notifier.notify(
+                    "Tapo C200", tr("Still running in the system tray. Use the tray menu to quit."),
+                    play_sound=False)
+            return
         self.cfg.window_geometry = bytes(self.saveGeometry().toBase64()).decode()
         self.cfg.step_degrees = self.step_slider.value()
         self._save_pip_geometry()
@@ -520,7 +557,10 @@ class MainWindow(QMainWindow):
         if self.motion_watcher:
             self.motion_watcher.stop()
         self.cam.shutdown()
+        if self.tray:
+            self.tray.hide()
         super().closeEvent(ev)
+        QApplication.quit()
 
     # ---------------- controller responses
     def _on_connected(self, ok: bool, msg: str):
@@ -672,12 +712,16 @@ class MainWindow(QMainWindow):
         self.video.recording = recording
         self.pip.view.recording = recording
         self.video.update()
+        if self.tray:
+            self.tray.set_recording(recording)
 
     # ---------------- audio & alerts
     def _audio_toggled(self, on: bool):
         self.cfg.audio_enabled = on
         self.audio_player.set_enabled(on and self.stream is not None)
         self.pip.set_audio_state(on)
+        if self.tray:
+            self.tray.set_audio(on)
 
     def _volume_changed(self, value: int):
         self.cfg.volume = value / 100
@@ -693,6 +737,9 @@ class MainWindow(QMainWindow):
         cfg.alert_sound = self.alert_sound_cb.isChecked()
         cfg.alert_cooldown_s = self.cooldown.value()
         self._apply_alert_settings()
+        if self.tray:
+            self.tray.set_motion_alerts(cfg.notify_motion)
+            self.tray.set_cry_alerts(cfg.notify_cry)
 
     def _apply_alert_settings(self):
         cfg = self.cfg
@@ -786,6 +833,8 @@ class MainWindow(QMainWindow):
         if self.video._img is not None:
             self.pip.view.set_image(self.video._img)
         self._was_maximized = self.isMaximized()
+        self._main_visible_before_pip = self.isVisible()
+        self._restore_from_pip = False
         self.pip.show()
         self.pip.raise_()
         self.pip.activateWindow()
@@ -794,10 +843,18 @@ class MainWindow(QMainWindow):
         self.hide()
 
     def exit_pip(self):
+        """Close PiP and bring the main window back (⤢ / double click)."""
+        self._restore_from_pip = True
         self.pip.close()
 
     def _pip_closed(self):
         self._save_pip_geometry()
+        tray_active = self.tray is not None and self.tray.isVisible()
+        if tray_active and not (self._restore_from_pip or self._main_visible_before_pip):
+            return  # PiP was opened from the tray: go back to the tray
+        self._show_main_window()
+
+    def _show_main_window(self):
         if self._was_maximized:
             self.showMaximized()
         else:
@@ -808,6 +865,52 @@ class MainWindow(QMainWindow):
     def _save_pip_geometry(self):
         if self.pip.isVisible():
             self.cfg.extra["pip_geometry"] = bytes(self.pip.saveGeometry().toBase64()).decode()
+
+    # ---------------- system tray
+    def _apply_tray_settings(self):
+        wanted = self.cfg.tray_enabled and tray_available()
+        if wanted and not self.tray:
+            icon = self.windowIcon()
+            tray = TrayIcon(icon, self)
+            tray.toggle_window_requested.connect(self.toggle_main_window)
+            tray.pip_requested.connect(self.enter_pip)
+            tray.snapshot_requested.connect(self.snapshot)
+            tray.record_requested.connect(self.toggle_record)
+            tray.quit_requested.connect(self.quit_app)
+            tray.audio_toggled.connect(self.audio_cb.setChecked)
+            tray.motion_alerts_toggled.connect(self.notify_motion_cb.setChecked)
+            tray.cry_alerts_toggled.connect(self.notify_cry_cb.setChecked)
+            tray.set_audio(self.cfg.audio_enabled)
+            tray.set_motion_alerts(self.cfg.notify_motion)
+            tray.set_cry_alerts(self.cfg.notify_cry)
+            tray.set_recording(bool(self.stream and self.stream.recording))
+            tray.set_window_visible(self.isVisible())
+            tray.show()
+            self.tray = tray
+        elif not wanted and self.tray:
+            self.tray.hide()
+            self.tray.deleteLater()
+            self.tray = None
+            if not self.isVisible() and not self.pip.isVisible():
+                self._show_main_window()  # never leave the app without any window
+
+    def toggle_main_window(self):
+        if self.pip.isVisible():
+            self.exit_pip()
+        elif self.isVisible() and not self.isMinimized():
+            self.hide()
+        else:
+            self._show_main_window()
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        if self.tray:
+            self.tray.set_window_visible(True)
+
+    def hideEvent(self, ev):
+        super().hideEvent(ev)
+        if self.tray:
+            self.tray.set_window_visible(False)
 
     def toggle_fullscreen(self):
         if self.isFullScreen():
@@ -825,6 +928,7 @@ class MainWindow(QMainWindow):
         if dlg.exec() != QDialog.Accepted:
             return
         config_mod.save(self.cfg)
+        self._apply_tray_settings()
         if i18n.resolve(self.cfg.language) != previous_language:
             # Translate the question itself into the newly chosen language.
             i18n.set_language(self.cfg.language)
@@ -901,6 +1005,7 @@ def main():
     i18n.set_language(config_mod.load().language)
     i18n.install_qt_translations(app)
     app.setApplicationName("Tapo C200")
+    app.setQuitOnLastWindowClosed(False)  # may keep running in the tray; quit is explicit
     app.setDesktopFileName("tapo-c200")
     app.setStyle("Fusion")
     app.setPalette(_dark_palette())

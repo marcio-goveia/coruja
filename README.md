@@ -21,6 +21,8 @@ The interface is available in English, Spanish and Brazilian Portuguese.
   localized folders such as `~/Imagens` and `~/Vídeos` are used when they exist
 - Motor calibration and camera reboot
 - Interface language: English, Español, Português (Brasil) or the system default (⚙ Settings)
+- System tray icon with quick actions (show/hide, PiP, sound, alerts, photo, recording, quit);
+  optionally keeps running in the tray when the window is closed. Both can be turned off in ⚙ Settings
 
 ## Requirements
 
@@ -76,7 +78,9 @@ A interface está disponível em inglês, espanhol e português do Brasil (⚙ C
 teclado ou clicando no vídeo; posições salvas; privacidade, LED, detecção de movimento,
 rastreamento automático e visão noturna; janela PiP sempre no topo; áudio ao vivo; fotos e
 gravação; notificações de **movimento** e de **bebê chorando** (IA local, nada vai para a
-nuvem), cada uma pode ser ligada ou desligada.
+nuvem), cada uma pode ser ligada ou desligada; ícone na bandeja do sistema com ações rápidas,
+que pode continuar rodando ao fechar a janela (as duas opções podem ser desligadas em
+⚙ Configurar).
 
 **Requisitos:** Linux com Python 3.10+, `ffmpeg` e `notify-send`.
 

@@ -44,6 +44,8 @@ class Config:
     alert_sound: bool = True
     alert_cooldown_s: int = 60
     language: str = "auto"  # auto (system locale) / en / es / pt_BR
+    tray_enabled: bool = True
+    close_to_tray: bool = True
     use_keyring: bool = True
     window_geometry: str = ""
     extra: dict = field(default_factory=dict)
