@@ -1,0 +1,110 @@
+[project]
+name = "tapo-c200"
+dynamic = ["version"]
+description = "Desktop app to view and control a TP-Link Tapo C200 camera"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Marcio Goveia" }]
+requires-python = ">=3.10"
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Video :: Display",
+]
+dependencies = [
+    "PySide6>=6.6",
+    "pytapo>=3.3",
+    "numpy>=1.26",
+    "requests>=2.31",
+    "keyring>=24",
+    "ai-edge-litert>=1.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/marcio-goveia/tapo-c200"
+Issues = "https://github.com/marcio-goveia/tapo-c200/issues"
+
+[project.gui-scripts]
+tapo-c200 = "tapo_c200.app:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-qt>=4.4",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "types-requests",
+]
+build = ["pyinstaller>=6.10"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/tapo_c200/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tapo_c200"]
+
+[tool.uv]
+default-groups = ["dev"]
+
+# ------------------------------------------------------------------ quality tools
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",  # pycodestyle, pyflakes
+    "I",            # import order
+    "UP",           # modern syntax for the target version
+    "B",            # likely bugs
+    "SIM",          # simplifications
+    "N",            # naming
+    "RUF",          # ruff-specific
+    "PTH",          # pathlib instead of os.path
+    "LOG", "G",     # logging usage
+]
+ignore = [
+    "N802",    # Qt overrides use camelCase (paintEvent, closeEvent...)
+    "RUF001",  # UI text uses typographic characters on purpose (×, –, …)
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"src/tapo_c200/i18n.py" = ["E501"]  # translation table: one string per line
+
+[tool.mypy]
+python_version = "3.10"
+files = ["src", "tests"]
+strict_optional = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_return_any = true
+no_implicit_reexport = true
+
+[[tool.mypy.overrides]]
+module = ["pytapo.*", "keyring.*", "ai_edge_litert.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+warn_return_any = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+qt_api = "pyside6"

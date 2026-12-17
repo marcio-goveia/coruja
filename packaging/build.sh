@@ -11,11 +11,10 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
 BUILD="$HERE/build"
 DIST="$ROOT/dist"
-PYTHON="$ROOT/.venv/bin/python"
 
 APP_ID="io.github.marcio_goveia.TapoC200"
 NAME="tapo-c200"
-VERSION="$("$PYTHON" -c 'import sys; sys.path.insert(0, "'"$ROOT"'"); import tapo_c200; print(tapo_c200.__version__)')"
+VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$ROOT/src/tapo_c200/__init__.py")"
 ARCH="x86_64"
 BUNDLE="$BUILD/dist/$NAME"
 FFMPEG="$BUILD/ffmpeg/bin/ffmpeg"
@@ -27,6 +26,7 @@ log() { printf '\n==> %s\n' "$*"; }
 build_bundle() {
     [ -x "$FFMPEG" ] || "$HERE/build-ffmpeg.sh"
     log "PyInstaller bundle ($VERSION)"
+    (cd "$ROOT" && uv sync --quiet --group build)
     "$ROOT/.venv/bin/pyinstaller" --noconfirm --clean --log-level ERROR \
         --distpath "$BUILD/dist" --workpath "$BUILD/pyinstaller" "$HERE/tapo-c200.spec"
 

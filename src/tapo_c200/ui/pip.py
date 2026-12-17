@@ -1,23 +1,32 @@
 """Picture-in-Picture window: frameless, always-on-top floating video."""
 
-import os
+import logging
+from collections.abc import Callable
 
-from PySide6.QtCore import QEvent, QPoint, QRect, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QPainter
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer, Signal
+from PySide6.QtGui import (
+    QCloseEvent,
+    QColor,
+    QHideEvent,
+    QImage,
+    QKeyEvent,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+    QResizeEvent,
+    QWheelEvent,
+)
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QToolButton, QWidget
 
-from .i18n import tr
+from ..i18n import tr
 from .video import VideoView
 
-DEBUG = os.environ.get("TAPO_DEBUG_PIP") == "1"
+log = logging.getLogger(__name__)
+
 IDLE_HIDE_MS = 3000
+LEAVE_HIDE_MS = 120
 MIN_WIDTH = 200
 MAX_WIDTH = 1600
-
-
-def _debug(*args):
-    if DEBUG:
-        print("[pip]", *args, flush=True)
 
 
 def _uses_native_wayland() -> bool:
@@ -27,21 +36,21 @@ def _uses_native_wayland() -> bool:
 class PipView(VideoView):
     """VideoView that drags the window instead of aiming the camera."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
         self.aim_enabled = False
-        self.setCursor(Qt.OpenHandCursor)
+        self.setCursor(Qt.CursorShape.OpenHandCursor)
         self.setMinimumSize(160, 90)
 
     # Mouse events are handled by PipWindow (drag); let them propagate.
-    def mousePressEvent(self, ev):
-        ev.ignore()
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        event.ignore()
 
-    def mouseMoveEvent(self, ev):
-        ev.ignore()
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        event.ignore()
 
-    def mouseReleaseEvent(self, ev):
-        ev.ignore()
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        event.ignore()
 
 
 class ResizeGrip(QWidget):
@@ -57,34 +66,34 @@ class ResizeGrip(QWidget):
         self._window = window
         self.press_pos: QPoint | None = None
         self._start_width = 0
-        self.setCursor(Qt.SizeFDiagCursor)
+        self.setCursor(Qt.CursorShape.SizeFDiagCursor)
         self.setFixedSize(18, 18)
 
-    def paintEvent(self, _ev):
-        p = QPainter(self)
-        p.setPen(QColor(255, 255, 255, 170))
-        for i in (5, 9, 13):
-            p.drawLine(self.width() - 2, i, i, self.height() - 2)
-        p.end()
+    def paintEvent(self, _event: QPaintEvent) -> None:
+        painter = QPainter(self)
+        painter.setPen(QColor(255, 255, 255, 170))
+        for offset in (5, 9, 13):
+            painter.drawLine(self.width() - 2, offset, offset, self.height() - 2)
+        painter.end()
 
-    def mousePressEvent(self, ev):
-        if ev.button() == Qt.LeftButton:
-            self.press_pos = ev.globalPosition().toPoint()
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.press_pos = event.globalPosition().toPoint()
             self._start_width = self._window.width()
-            ev.accept()
+            event.accept()
 
-    def mouseMoveEvent(self, ev):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if self.press_pos is None:
-            ev.ignore()
+            event.ignore()
             return
-        delta = ev.globalPosition().toPoint() - self.press_pos
+        delta = event.globalPosition().toPoint() - self.press_pos
         width = max(MIN_WIDTH, min(MAX_WIDTH, self._start_width + delta.x()))
         self._window.resize(width, int(width * 9 / 16))
-        ev.accept()
+        event.accept()
 
-    def mouseReleaseEvent(self, ev):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         self.press_pos = None
-        ev.accept()
+        event.accept()
 
 
 class PipWindow(QWidget):
@@ -93,10 +102,13 @@ class PipWindow(QWidget):
     move_requested = Signal(int, int)  # dx, dy in -1/0/1
     audio_toggle_requested = Signal()
 
-    def __init__(self, parent=None):
-        super().__init__(parent, Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(
+            parent,
+            Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint,
+        )
         self.setWindowTitle("Tapo C200 — PiP")
-        self.setAttribute(Qt.WA_DeleteOnClose, False)
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
         self.setStyleSheet("""
             QToolButton { background: rgba(10,12,16,170); color: white; border: none;
                           border-radius: 14px; font-size: 13pt; min-width: 28px; min-height: 28px; }
@@ -111,20 +123,26 @@ class PipWindow(QWidget):
         top_layout = QHBoxLayout(self.top_bar)
         top_layout.setContentsMargins(6, 6, 6, 0)
         self.audio_button = self._tool_button(
-            "🔊", tr("Sound on/off (Ctrl+M)"), self.audio_toggle_requested.emit)
+            "🔊", tr("Sound on/off (Ctrl+M)"), self.audio_toggle_requested.emit
+        )
         top_layout.addWidget(self.audio_button)
         top_layout.addStretch()
-        top_layout.addWidget(self._tool_button(
-            "⤢", tr("Back to the main window (double click)"), self.restore_requested.emit))
+        top_layout.addWidget(
+            self._tool_button("⤢", tr("Back to the main window (double click)"), self.restore_requested.emit)
+        )
         top_layout.addWidget(self._tool_button("✕", tr("Close PiP"), self.close))
 
         # Edge arrows that move the camera
         self.arrows: dict[str, QToolButton] = {}
-        for key, text, dx, dy in (("left", "◀", -1, 0), ("right", "▶", 1, 0),
-                                  ("up", "▲", 0, 1), ("down", "▼", 0, -1)):
+        for key, text, dx, dy in (
+            ("left", "◀", -1, 0),
+            ("right", "▶", 1, 0),
+            ("up", "▲", 0, 1),
+            ("down", "▼", 0, -1),
+        ):
             button = self._tool_button(
-                text, tr("Move camera"),
-                lambda _=False, dx=dx, dy=dy: self.move_requested.emit(dx, dy))
+                text, tr("Move camera"), lambda _=False, dx=dx, dy=dy: self.move_requested.emit(dx, dy)
+            )
             button.setAutoRepeat(True)
             button.setAutoRepeatDelay(450)
             button.setAutoRepeatInterval(350)
@@ -140,115 +158,123 @@ class PipWindow(QWidget):
 
         # Overlay visibility: shown on enter / real mouse motion; hidden after
         # IDLE_HIDE_MS without motion, and right after the cursor leaves the window.
-        self._idle_timer = QTimer(self, singleShot=True, interval=IDLE_HIDE_MS,
-                                  timeout=self._on_idle)
-        self._leave_timer = QTimer(self, singleShot=True, interval=120,
-                                   timeout=self._hide_overlay)
+        self._idle_timer = _single_shot_timer(self, IDLE_HIDE_MS, self._on_idle)
+        self._leave_timer = _single_shot_timer(self, LEAVE_HIDE_MS, self._hide_overlay)
         self._last_cursor_pos: QPoint | None = None
-        watched = (self, self.view, self.top_bar, self.grip, *self.arrows.values(),
-                   *self.top_bar.findChildren(QToolButton))
+        watched = (
+            self,
+            self.view,
+            self.top_bar,
+            self.grip,
+            *self.arrows.values(),
+            *self.top_bar.findChildren(QToolButton),
+        )
         for widget in watched:
             widget.setMouseTracking(True)
             widget.installEventFilter(self)
 
         self.resize(480, 270)
 
-    def _tool_button(self, text, tooltip, slot):
+    def _tool_button(self, text: str, tooltip: str, slot: Callable[..., object]) -> QToolButton:
         button = QToolButton(self)
         button.setText(text)
         button.setToolTip(tooltip)
         button.clicked.connect(slot)
-        button.setCursor(Qt.PointingHandCursor)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
         return button
 
-    def set_audio_state(self, enabled: bool):
+    def set_audio_state(self, enabled: bool) -> None:
         self.audio_button.setText("🔊" if enabled else "🔇")
 
-    def set_image(self, image):
+    def set_image(self, image: QImage) -> None:
         if self.isVisible():
             self.view.set_image(image)
 
     # ---------- overlay
-    def _show_overlay(self):
+    def _show_overlay(self) -> None:
         if self._overlay_visible:
             return
-        _debug("show overlay")
+        log.debug("show overlay")
         self._overlay_visible = True
         for widget in self._overlay_widgets:
             widget.show()
             widget.raise_()
 
-    def _hide_overlay(self):
+    def _hide_overlay(self) -> None:
         if not self._overlay_visible:
             return
-        _debug("hide overlay")
+        log.debug("hide overlay")
         self._overlay_visible = False
         for widget in self._overlay_widgets:
             widget.hide()
 
-    def _on_activity(self):
+    def _on_activity(self) -> None:
         self._leave_timer.stop()
         self._show_overlay()
         self._idle_timer.start()
 
     def _is_interacting(self) -> bool:
         """True while the user holds an arrow, drags or resizes the window."""
-        return (any(b.isDown() for b in self.arrows.values())
-                or self._drag_offset is not None
-                or self.grip.press_pos is not None)
+        return (
+            any(b.isDown() for b in self.arrows.values())
+            or self._drag_offset is not None
+            or self.grip.press_pos is not None
+        )
 
-    def _on_idle(self):
+    def _on_idle(self) -> None:
         if self._is_interacting():
             self._idle_timer.start()
             return
         self._hide_overlay()
 
-    def eventFilter(self, obj, ev):
-        event_type = ev.type()
-        if event_type == QEvent.MouseMove:
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        event_type = event.type()
+        if event_type == QEvent.Type.MouseMove and isinstance(event, QMouseEvent):
             # Only real cursor motion counts: showing/hiding widgets under a still
             # cursor makes Qt send synthetic move/enter events.
-            pos = ev.globalPosition().toPoint()
+            pos = event.globalPosition().toPoint()
             if pos != self._last_cursor_pos:
                 self._last_cursor_pos = pos
                 self._on_activity()
-        elif event_type == QEvent.MouseButtonPress or (event_type == QEvent.Enter and obj is self):
-            _debug("activity:", event_type.name)
+        elif event_type == QEvent.Type.MouseButtonPress or (
+            event_type == QEvent.Type.Enter and watched is self
+        ):
+            log.debug("activity: %s", event_type.name)
             self._on_activity()
-        elif event_type == QEvent.Leave and obj is self:
-            _debug("leave")
+        elif event_type == QEvent.Type.Leave and watched is self:
+            log.debug("leave")
             if not self._is_interacting():
                 self._idle_timer.stop()
                 self._leave_timer.start()
         return False
 
-    def hideEvent(self, ev):
+    def hideEvent(self, event: QHideEvent) -> None:
         self._idle_timer.stop()
         self._leave_timer.stop()
         self._hide_overlay()
-        super().hideEvent(ev)
+        super().hideEvent(event)
 
     # ---------- drag to move
-    def mousePressEvent(self, ev):
-        if ev.button() != Qt.LeftButton:
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        if event.button() != Qt.MouseButton.LeftButton:
             return
         if _uses_native_wayland() and self.windowHandle():
             # Native Wayland clients cannot position their own windows.
             self.windowHandle().startSystemMove()
             return
-        self._drag_offset = ev.globalPosition().toPoint() - self.frameGeometry().topLeft()
-        self.view.setCursor(Qt.ClosedHandCursor)
+        self._drag_offset = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
+        self.view.setCursor(Qt.CursorShape.ClosedHandCursor)
 
-    def mouseMoveEvent(self, ev):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if self._drag_offset is not None:
-            self.move(ev.globalPosition().toPoint() - self._drag_offset)
+            self.move(event.globalPosition().toPoint() - self._drag_offset)
 
-    def mouseReleaseEvent(self, _ev):
+    def mouseReleaseEvent(self, _event: QMouseEvent) -> None:
         self._drag_offset = None
-        self.view.setCursor(Qt.OpenHandCursor)
+        self.view.setCursor(Qt.CursorShape.OpenHandCursor)
 
     # ---------- layout / sizing
-    def resizeEvent(self, _ev):
+    def resizeEvent(self, _event: QResizeEvent) -> None:
         width, height = self.width(), self.height()
         self.view.setGeometry(0, 0, width, height)
         self.top_bar.setGeometry(0, 0, width, 40)
@@ -259,26 +285,39 @@ class PipWindow(QWidget):
         self.arrows["down"].setGeometry((width - size) // 2, height - size - 6, size, size)
         self.grip.move(width - self.grip.width(), height - self.grip.height())
 
-    def wheelEvent(self, ev):
+    def wheelEvent(self, event: QWheelEvent) -> None:
         # Mouse wheel resizes, keeping 16:9 and the window center.
-        factor = 1.1 if ev.angleDelta().y() > 0 else 1 / 1.1
+        factor = 1.1 if event.angleDelta().y() > 0 else 1 / 1.1
         new_width = max(MIN_WIDTH, min(MAX_WIDTH, int(self.width() * factor)))
         rect = QRect(0, 0, new_width, int(new_width * 9 / 16))
         rect.moveCenter(self.geometry().center())
         self.setGeometry(rect)
 
-    def keyPressEvent(self, ev):
-        moves = {Qt.Key_Left: (-1, 0), Qt.Key_Right: (1, 0),
-                 Qt.Key_Up: (0, 1), Qt.Key_Down: (0, -1)}
-        if ev.key() in moves:
-            self.move_requested.emit(*moves[ev.key()])
-        elif ev.key() == Qt.Key_Escape:
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        moves = {
+            Qt.Key.Key_Left: (-1, 0),
+            Qt.Key.Key_Right: (1, 0),
+            Qt.Key.Key_Up: (0, 1),
+            Qt.Key.Key_Down: (0, -1),
+        }
+        key = Qt.Key(event.key())
+        if key in moves:
+            self.move_requested.emit(*moves[key])
+        elif key == Qt.Key.Key_Escape:
             self.close()
-        elif ev.key() == Qt.Key_M:
+        elif key == Qt.Key.Key_M:
             self.audio_toggle_requested.emit()
         else:
-            super().keyPressEvent(ev)
+            super().keyPressEvent(event)
 
-    def closeEvent(self, ev):
+    def closeEvent(self, event: QCloseEvent) -> None:
         self.closed.emit()
-        super().closeEvent(ev)
+        super().closeEvent(event)
+
+
+def _single_shot_timer(parent: QObject, interval_ms: int, slot: Callable[[], None]) -> QTimer:
+    timer = QTimer(parent)
+    timer.setSingleShot(True)
+    timer.setInterval(interval_ms)
+    timer.timeout.connect(slot)
+    return timer

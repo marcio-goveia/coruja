@@ -5,7 +5,7 @@ language and falls back to English for anything missing. Placeholders use
 str.format syntax: tr("Photo saved to {path}", path=p).
 """
 
-from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
+from PySide6.QtCore import QCoreApplication, QLibraryInfo, QLocale, QTranslator
 
 LANGUAGES = {
     "en": "English",
@@ -40,23 +40,24 @@ def current_language() -> str:
     return _current
 
 
-def tr(text: str, **kwargs) -> str:
+def tr(text: str, **kwargs: object) -> str:
     translated = _TRANSLATIONS.get(_current, {}).get(text, text)
     return translated.format(**kwargs) if kwargs else translated
 
 
-def install_qt_translations(app) -> None:
+def install_qt_translations(app: QCoreApplication) -> None:
     """Translate Qt's own strings (Yes/No, Save/Cancel, context menus)."""
     for translator in _qt_translators:
         app.removeTranslator(translator)
     _qt_translators.clear()
     if _current == "en":
         return
-    path = QLibraryInfo.path(QLibraryInfo.TranslationsPath)
+    path = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
     for name in ("qtbase", "qt"):
         translator = QTranslator(app)
         if translator.load(f"{name}_{_current}", path) or translator.load(
-                f"{name}_{_current.split('_')[0]}", path):
+            f"{name}_{_current.split('_')[0]}", path
+        ):
             app.installTranslator(translator)
             _qt_translators.append(translator)
             break
@@ -70,13 +71,17 @@ SETTINGS_HINT = (
     "move the camera. On recent firmware also enable <i>Me › Tapo Lab › "
     "Third-Party Compatibility</i>.</small>"
 )
-SHORTCUTS_HINT = "<small>Arrows/WASD move · F11 full screen · Ctrl+P PiP · Ctrl+M sound · Ctrl+S photo</small>"
+SHORTCUTS_HINT = (
+    "<small>Arrows/WASD move · F11 full screen · Ctrl+P PiP · Ctrl+M sound · Ctrl+S photo</small>"
+)
 MOTION_SOURCE_TIP = (
     "This computer: analyzes the video here (ignores the camera's own panning).\n"
     "Camera: uses the camera's own detection via ONVIF (must be enabled in the Control tab; "
     "on some C200 firmware these events never arrive)."
 )
-CRY_TIP = "Analyzes the camera audio on this computer with AI (YAMNet), without sending anything to the cloud."
+CRY_TIP = (
+    "Analyzes the camera audio on this computer with AI (YAMNet), without sending anything to the cloud."
+)
 AUTH_REFUSED = (
     "Authentication refused. Use the Tapo (cloud) account password and enable "
     "'Third-Party Compatibility' in the app (Me > Tapo Lab)."
@@ -90,22 +95,29 @@ _TABLE = [
     ("High (stream1)", "Alta (stream1)", "Alta (stream1)"),
     ("Low (stream2)", "Baixa (stream2)", "Baja (stream2)"),
     ("Invert horizontal", "Inverter horizontal", "Invertir horizontal"),
-    ("Invert vertical (camera mounted upside down)",
-     "Inverter vertical (câmera de cabeça para baixo)",
-     "Invertir vertical (cámara montada al revés)"),
-    ("Store passwords in the system keyring", "Guardar senhas no chaveiro do sistema",
-     "Guardar contraseñas en el llavero del sistema"),
-    (SETTINGS_HINT,
-     "<small><b>Conta da câmera</b>: criada no app Tapo em Configurações da câmera › "
-     "Configurações avançadas › Conta da câmera (é a mesma do RTSP).<br>"
-     "<b>Senha da conta Tapo</b>: a senha do seu login TP-Link/Tapo; necessária para "
-     "mover a câmera. Em firmwares recentes ative também <i>Eu › Tapo Lab › "
-     "Compatibilidade com terceiros</i>.</small>",
-     "<small><b>Cuenta de la cámara</b>: se crea en la app Tapo en Configuración de la cámara › "
-     "Configuración avanzada › Cuenta de la cámara (es la misma del RTSP).<br>"
-     "<b>Contraseña de la cuenta Tapo</b>: la contraseña de tu inicio de sesión TP-Link/Tapo; "
-     "necesaria para mover la cámara. En firmwares recientes activa también <i>Yo › Tapo Lab › "
-     "Compatibilidad con terceros</i>.</small>"),
+    (
+        "Invert vertical (camera mounted upside down)",
+        "Inverter vertical (câmera de cabeça para baixo)",
+        "Invertir vertical (cámara montada al revés)",
+    ),
+    (
+        "Store passwords in the system keyring",
+        "Guardar senhas no chaveiro do sistema",
+        "Guardar contraseñas en el llavero del sistema",
+    ),
+    (
+        SETTINGS_HINT,
+        "<small><b>Conta da câmera</b>: criada no app Tapo em Configurações da câmera › "
+        "Configurações avançadas › Conta da câmera (é a mesma do RTSP).<br>"
+        "<b>Senha da conta Tapo</b>: a senha do seu login TP-Link/Tapo; necessária para "
+        "mover a câmera. Em firmwares recentes ative também <i>Eu › Tapo Lab › "
+        "Compatibilidade com terceiros</i>.</small>",
+        "<small><b>Cuenta de la cámara</b>: se crea en la app Tapo en Configuración de la cámara › "
+        "Configuración avanzada › Cuenta de la cámara (es la misma del RTSP).<br>"
+        "<b>Contraseña de la cuenta Tapo</b>: la contraseña de tu inicio de sesión TP-Link/Tapo; "
+        "necesaria para mover la cámara. En firmwares recientes activa también <i>Yo › Tapo Lab › "
+        "Compatibilidad con terceros</i>.</small>",
+    ),
     ("Camera IP", "IP da câmera", "IP de la cámara"),
     ("User (camera account)", "Usuário (conta da câmera)", "Usuario (cuenta de la cámara)"),
     ("Password (camera account)", "Senha (conta da câmera)", "Contraseña (cuenta de la cámara)"),
@@ -116,23 +128,26 @@ _TABLE = [
     ("Missing information", "Informação faltando", "Falta información"),
     ("Enter the camera IP.", "Informe o IP da câmera.", "Introduce la IP de la cámara."),
     ("Restart required", "Reinício necessário", "Reinicio necesario"),
-    ("The new language will be applied after restarting the app. Restart now?",
-     "O novo idioma será aplicado ao reiniciar o app. Reiniciar agora?",
-     "El nuevo idioma se aplicará al reiniciar la aplicación. ¿Reiniciar ahora?"),
+    (
+        "The new language will be applied after restarting the app. Restart now?",
+        "O novo idioma será aplicado ao reiniciar o app. Reiniciar agora?",
+        "El nuevo idioma se aplicará al reiniciar la aplicación. ¿Reiniciar ahora?",
+    ),
     # main window
     ("Disconnected", "Desconectado", "Desconectado"),
     ("Control", "Controle", "Control"),
     ("Audio and alerts", "Áudio e alertas", "Audio y alertas"),
     ("Movement", "Movimento", "Movimiento"),
-    ("Calibrate motor (returns to the reference position)",
-     "Calibrar motor (volta à posição de referência)",
-     "Calibrar motor (vuelve a la posición de referencia)"),
+    (
+        "Calibrate motor (returns to the reference position)",
+        "Calibrar motor (volta à posição de referência)",
+        "Calibrar motor (vuelve a la posición de referencia)",
+    ),
     ("Step", "Passo", "Paso"),
     ("Click on the video to aim", "Clicar no vídeo para mirar", "Clic en el video para apuntar"),
     ("Saved positions", "Posições salvas", "Posiciones guardadas"),
     ("Go", "Ir", "Ir"),
-    ("Move to the selected position", "Mover para a posição selecionada",
-     "Mover a la posición seleccionada"),
+    ("Move to the selected position", "Mover para a posição selecionada", "Mover a la posición seleccionada"),
     ("Save current", "Salvar atual", "Guardar actual"),
     ("Save the current position", "Salvar a posição atual", "Guardar la posición actual"),
     ("Delete", "Excluir", "Eliminar"),
@@ -153,14 +168,19 @@ _TABLE = [
     ("⛶ Full screen", "⛶ Tela cheia", "⛶ Pantalla completa"),
     ("F11 / double click", "F11 / duplo clique", "F11 / doble clic"),
     ("⚙ Settings", "⚙ Configurar", "⚙ Configurar"),
-    ("Floating always-on-top video (Ctrl+P)", "Vídeo flutuante sempre no topo (Ctrl+P)",
-     "Video flotante siempre visible (Ctrl+P)"),
+    (
+        "Floating always-on-top video (Ctrl+P)",
+        "Vídeo flutuante sempre no topo (Ctrl+P)",
+        "Video flotante siempre visible (Ctrl+P)",
+    ),
     ("↻ Reconnect", "↻ Reconectar", "↻ Reconectar"),
     ("⏻ Reboot camera", "⏻ Reiniciar câmera", "⏻ Reiniciar cámara"),
-    (SHORTCUTS_HINT,
-     "<small>Setas/WASD movem · F11 tela cheia · Ctrl+P PiP · Ctrl+M som · Ctrl+S foto</small>",
-     "<small>Flechas/WASD mueven · F11 pantalla completa · Ctrl+P PiP · Ctrl+M sonido · "
-     "Ctrl+S foto</small>"),
+    (
+        SHORTCUTS_HINT,
+        "<small>Setas/WASD movem · F11 tela cheia · Ctrl+P PiP · Ctrl+M som · Ctrl+S foto</small>",
+        "<small>Flechas/WASD mueven · F11 pantalla completa · Ctrl+P PiP · Ctrl+M sonido · "
+        "Ctrl+S foto</small>",
+    ),
     ("Audio", "Áudio", "Audio"),
     ("Play camera sound", "Ouvir o som da câmera", "Escuchar el sonido de la cámara"),
     ("Volume", "Volume", "Volumen"),
@@ -168,49 +188,65 @@ _TABLE = [
     ("Motion detected", "Movimento detectado", "Movimiento detectado"),
     ("This computer", "Este computador", "Este equipo"),
     ("Camera (ONVIF)", "Câmera (ONVIF)", "Cámara (ONVIF)"),
-    (MOTION_SOURCE_TIP,
-     "Este computador: analisa o vídeo aqui (ignora o giro da câmera).\n"
-     "Câmera: usa a detecção da própria câmera via ONVIF (precisa estar ligada na aba "
-     "Controle; em alguns firmwares da C200 esses eventos não chegam).",
-     "Este equipo: analiza el video aquí (ignora el giro de la cámara).\n"
-     "Cámara: usa la detección de la propia cámara vía ONVIF (debe estar activada en la "
-     "pestaña Control; en algunos firmwares de la C200 estos eventos no llegan)."),
+    (
+        MOTION_SOURCE_TIP,
+        "Este computador: analisa o vídeo aqui (ignora o giro da câmera).\n"
+        "Câmera: usa a detecção da própria câmera via ONVIF (precisa estar ligada na aba "
+        "Controle; em alguns firmwares da C200 esses eventos não chegam).",
+        "Este equipo: analiza el video aquí (ignora el giro de la cámara).\n"
+        "Cámara: usa la detección de la propia cámara vía ONVIF (debe estar activada en la "
+        "pestaña Control; en algunos firmwares de la C200 estos eventos no llegan).",
+    ),
     ("Source", "Fonte", "Fuente"),
     ("Sensitivity", "Sensibilidade", "Sensibilidad"),
     ("High", "Alta", "Alta"),
     ("Medium", "Média", "Media"),
     ("Low", "Baixa", "Baja"),
     ("Baby crying", "Bebê chorando", "Bebé llorando"),
-    (CRY_TIP,
-     "Analisa o áudio da câmera neste computador com IA (YAMNet), sem enviar nada à nuvem.",
-     "Analiza el audio de la cámara en este equipo con IA (YAMNet), sin enviar nada a la nube."),
+    (
+        CRY_TIP,
+        "Analisa o áudio da câmera neste computador com IA (YAMNet), sem enviar nada à nuvem.",
+        "Analiza el audio de la cámara en este equipo con IA (YAMNet), sin enviar nada a la nube.",
+    ),
     ("Crying level: —", "Nível de choro: —", "Nivel de llanto: —"),
     ("Crying level: {percent}%", "Nível de choro: {percent}%", "Nivel de llanto: {percent}%"),
     ("Play a sound on alerts", "Tocar som no alerta", "Reproducir sonido en las alertas"),
     ("Minimum interval", "Intervalo mínimo", "Intervalo mínimo"),
-    ("Minimum time between two alerts of the same type",
-     "Tempo mínimo entre dois alertas do mesmo tipo",
-     "Tiempo mínimo entre dos alertas del mismo tipo"),
+    (
+        "Minimum time between two alerts of the same type",
+        "Tempo mínimo entre dois alertas do mesmo tipo",
+        "Tiempo mínimo entre dos alertas del mismo tipo",
+    ),
     ("Test notification", "Testar notificação", "Probar notificación"),
     ("Recent events", "Eventos recentes", "Eventos recientes"),
     ("Connecting to the camera control…", "Conectando ao controle…", "Conectando al control…"),
-    ("Set the camera IP and account (⚙ Settings)",
-     "Configure IP e conta da câmera (⚙ Configurar)",
-     "Configura la IP y la cuenta de la cámara (⚙ Configurar)"),
-    ("Install ffmpeg: sudo apt install ffmpeg", "Instale o ffmpeg: sudo apt install ffmpeg",
-     "Instala ffmpeg: sudo apt install ffmpeg"),
+    (
+        "Set the camera IP and account (⚙ Settings)",
+        "Configure IP e conta da câmera (⚙ Configurar)",
+        "Configura la IP y la cuenta de la cámara (⚙ Configurar)",
+    ),
+    (
+        "Install ffmpeg: sudo apt install ffmpeg",
+        "Instale o ffmpeg: sudo apt install ffmpeg",
+        "Instala ffmpeg: sudo apt install ffmpeg",
+    ),
     ("Connecting…", "Conectando…", "Conectando…"),
     ("Video saved to {path}", "Vídeo salvo em {path}", "Video guardado en {path}"),
     ("● Connected — {info}", "● Conectado — {info}", "● Conectado — {info}"),
-    ("● Control unavailable — {info}", "● Controle indisponível — {info}",
-     "● Control no disponible — {info}"),
+    (
+        "● Control unavailable — {info}",
+        "● Controle indisponível — {info}",
+        "● Control no disponible — {info}",
+    ),
     ("Camera rebooting…", "Câmera reiniciando…", "Cámara reiniciando…"),
     ("Calibrating motor…", "Calibrando motor…", "Calibrando motor…"),
     ("Error ({tag}): {message}", "Erro ({tag}): {message}", "Error ({tag}): {message}"),
     ("Calibrate", "Calibrar", "Calibrar"),
-    ("Calibrate the motor? The camera will turn all the way around and come back.",
-     "Calibrar o motor? A câmera vai girar completamente e voltar.",
-     "¿Calibrar el motor? La cámara girará por completo y volverá."),
+    (
+        "Calibrate the motor? The camera will turn all the way around and come back.",
+        "Calibrar o motor? A câmera vai girar completamente e voltar.",
+        "¿Calibrar el motor? La cámara girará por completo y volverá.",
+    ),
     ("Reboot", "Reiniciar", "Reiniciar"),
     ("Reboot the camera?", "Reiniciar a câmera?", "¿Reiniciar la cámara?"),
     ("Save position", "Salvar posição", "Guardar posición"),
@@ -220,57 +256,95 @@ _TABLE = [
     ("Photo saved to {path}", "Foto salva em {path}", "Foto guardada en {path}"),
     ("Finishing the video…", "Finalizando o vídeo…", "Finalizando el video…"),
     ("Recording…", "Gravando…", "Grabando…"),
-    ("Analyzing the video on this computer", "Analisando o vídeo neste computador",
-     "Analizando el video en este equipo"),
+    (
+        "Analyzing the video on this computer",
+        "Analisando o vídeo neste computador",
+        "Analizando el video en este equipo",
+    ),
     ("The camera detected motion.", "A câmera detectou movimento.", "La cámara detectó movimiento."),
-    ("Baby crying detected in the camera audio.", "Choro de bebê detectado no áudio da câmera.",
-     "Llanto de bebé detectado en el audio de la cámara."),
+    (
+        "Baby crying detected in the camera audio.",
+        "Choro de bebê detectado no áudio da câmera.",
+        "Llanto de bebé detectado en el audio de la cámara.",
+    ),
     ("Notification test", "Teste de notificação", "Prueba de notificación"),
-    ("Tapo C200 notifications are working.", "As notificações do Tapo C200 estão funcionando.",
-     "Las notificaciones de Tapo C200 funcionan."),
+    (
+        "Tapo C200 notifications are working.",
+        "As notificações do Tapo C200 estão funcionando.",
+        "Las notificaciones de Tapo C200 funcionan.",
+    ),
     # motion events / cry detector
     ("Watching for motion", "Monitorando movimento", "Vigilando movimiento"),
-    ("Motion events unavailable ({error}); retrying",
-     "Eventos de movimento indisponíveis ({error}); tentando de novo",
-     "Eventos de movimiento no disponibles ({error}); reintentando"),
-    ("Cry detector unavailable: {error}", "Detector de choro indisponível: {error}",
-     "Detector de llanto no disponible: {error}"),
+    (
+        "Motion events unavailable ({error}); retrying",
+        "Eventos de movimento indisponíveis ({error}); tentando de novo",
+        "Eventos de movimiento no disponibles ({error}); reintentando",
+    ),
+    (
+        "Cry detector unavailable: {error}",
+        "Detector de choro indisponível: {error}",
+        "Detector de llanto no disponible: {error}",
+    ),
     # camera control
     ("Camera not configured", "Câmera não configurada", "Cámara no configurada"),
-    ("Enter the Tapo account password", "Informe a senha da conta Tapo",
-     "Introduce la contraseña de la cuenta Tapo"),
-    ("The camera temporarily blocked logins (too many attempts). Wait about 30 min.",
-     "Câmera bloqueou logins temporariamente (muitas tentativas). Aguarde ~30 min.",
-     "La cámara bloqueó temporalmente los inicios de sesión (demasiados intentos). "
-     "Espera unos 30 min."),
-    (AUTH_REFUSED,
-     "Autenticação recusada. Use a senha da conta Tapo (nuvem) e ative "
-     "'Compatibilidade com terceiros' no app (Eu > Tapo Lab).",
-     "Autenticación rechazada. Usa la contraseña de la cuenta Tapo (nube) y activa "
-     "'Compatibilidad con terceros' en la app (Yo > Tapo Lab)."),
-    ("No response from the camera (check IP/network).", "Sem resposta da câmera (verifique IP/rede).",
-     "Sin respuesta de la cámara (revisa IP/red)."),
+    (
+        "Enter the Tapo account password",
+        "Informe a senha da conta Tapo",
+        "Introduce la contraseña de la cuenta Tapo",
+    ),
+    (
+        "The camera temporarily blocked logins (too many attempts). Wait about 30 min.",
+        "Câmera bloqueou logins temporariamente (muitas tentativas). Aguarde ~30 min.",
+        "La cámara bloqueó temporalmente los inicios de sesión (demasiados intentos). Espera unos 30 min.",
+    ),
+    (
+        AUTH_REFUSED,
+        "Autenticação recusada. Use a senha da conta Tapo (nuvem) e ative "
+        "'Compatibilidade com terceiros' no app (Eu > Tapo Lab).",
+        "Autenticación rechazada. Usa la contraseña de la cuenta Tapo (nube) y activa "
+        "'Compatibilidad con terceros' en la app (Yo > Tapo Lab).",
+    ),
+    (
+        "No response from the camera (check IP/network).",
+        "Sem resposta da câmera (verifique IP/rede).",
+        "Sin respuesta de la cámara (revisa IP/red).",
+    ),
     # stream
     ("Connecting to the stream…", "Conectando ao stream…", "Conectando al stream…"),
     ("Stream lost, reconnecting…", "Stream perdido, reconectando…", "Stream perdido, reconectando…"),
-    ("Failed to open the stream. Retrying in {seconds}s",
-     "Falha ao abrir o stream. Nova tentativa em {seconds}s",
-     "No se pudo abrir el stream. Reintentando en {seconds}s"),
+    (
+        "Failed to open the stream. Retrying in {seconds}s",
+        "Falha ao abrir o stream. Nova tentativa em {seconds}s",
+        "No se pudo abrir el stream. Reintentando en {seconds}s",
+    ),
     ("Stream connected", "Stream conectado", "Stream conectado"),
-    ("Failed to start ffmpeg: {error}", "Falha ao iniciar ffmpeg: {error}",
-     "No se pudo iniciar ffmpeg: {error}"),
+    (
+        "Failed to start ffmpeg: {error}",
+        "Falha ao iniciar ffmpeg: {error}",
+        "No se pudo iniciar ffmpeg: {error}",
+    ),
     ("No video", "Sem vídeo", "Sin video"),
     # system tray
-    ("Show icon in the system tray", "Mostrar ícone na bandeja do sistema",
-     "Mostrar icono en la bandeja del sistema"),
-    ("Keep running in the tray when the window is closed",
-     "Ao fechar a janela, continuar rodando na bandeja",
-     "Seguir ejecutándose en la bandeja al cerrar la ventana"),
-    ("This desktop has no system tray.", "Este desktop não tem bandeja do sistema.",
-     "Este escritorio no tiene bandeja del sistema."),
-    ("Still running in the system tray. Use the tray menu to quit.",
-     "Continua rodando na bandeja do sistema. Use o menu da bandeja para sair.",
-     "Sigue ejecutándose en la bandeja del sistema. Usa el menú de la bandeja para salir."),
+    (
+        "Show icon in the system tray",
+        "Mostrar ícone na bandeja do sistema",
+        "Mostrar icono en la bandeja del sistema",
+    ),
+    (
+        "Keep running in the tray when the window is closed",
+        "Ao fechar a janela, continuar rodando na bandeja",
+        "Seguir ejecutándose en la bandeja al cerrar la ventana",
+    ),
+    (
+        "This desktop has no system tray.",
+        "Este desktop não tem bandeja do sistema.",
+        "Este escritorio no tiene bandeja del sistema.",
+    ),
+    (
+        "Still running in the system tray. Use the tray menu to quit.",
+        "Continua rodando na bandeja do sistema. Use o menu da bandeja para sair.",
+        "Sigue ejecutándose en la bandeja del sistema. Usa el menú de la bandeja para salir.",
+    ),
     ("Show window", "Mostrar janela", "Mostrar ventana"),
     ("Hide window", "Esconder janela", "Ocultar ventana"),
     ("Picture-in-Picture", "Picture-in-Picture", "Picture-in-Picture"),
@@ -283,8 +357,11 @@ _TABLE = [
     ("Quit", "Sair", "Salir"),
     # PiP
     ("Sound on/off (Ctrl+M)", "Ligar/desligar som (Ctrl+M)", "Activar/desactivar sonido (Ctrl+M)"),
-    ("Back to the main window (double click)", "Voltar à janela principal (duplo clique)",
-     "Volver a la ventana principal (doble clic)"),
+    (
+        "Back to the main window (double click)",
+        "Voltar à janela principal (duplo clique)",
+        "Volver a la ventana principal (doble clic)",
+    ),
     ("Close PiP", "Fechar PiP", "Cerrar PiP"),
     ("Move camera", "Mover câmera", "Mover cámara"),
 ]

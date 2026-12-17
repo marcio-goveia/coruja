@@ -1,0 +1,50 @@
+name: Release
+
+# Push a tag like v1.2.3 (matching __version__) to build every package and publish a release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  packages:
+    # Ubuntu 24.04 = glibc 2.39, the oldest system the .deb/AppImage/.tar.gz support.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - name: Check that the tag matches the app version
+        run: |
+          version="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/tapo_c200/__init__.py)"
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
+      - name: Build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            fakeroot flatpak desktop-file-utils appstream \
+            libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libpulse0
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//26.08
+      - name: Validate desktop entry and AppStream metadata
+        run: |
+          desktop-file-validate packaging/io.github.marcio_goveia.TapoC200.desktop
+          appstreamcli validate --no-net packaging/io.github.marcio_goveia.TapoC200.metainfo.xml
+      - uses: actions/cache@v4
+        with:
+          path: packaging/build/ffmpeg
+          key: ffmpeg-${{ hashFiles('packaging/build-ffmpeg.sh') }}
+      - name: Build packages (each one runs --self-test)
+        run: packaging/build.sh all
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '/^## /{p = index($0, "[" v "]") > 0; next} p && !/^\[/' CHANGELOG.md > notes.md
+          test -s notes.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Tapo C200 ${GITHUB_REF_NAME#v}" --notes-file notes.md

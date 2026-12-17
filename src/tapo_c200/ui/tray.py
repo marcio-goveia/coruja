@@ -1,10 +1,12 @@
 """System tray icon with quick actions."""
 
-from PySide6.QtCore import Signal
+from collections.abc import Callable
+
+from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QAction, QIcon
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
-from .i18n import tr
+from ..i18n import tr
 
 
 def tray_available() -> bool:
@@ -21,7 +23,7 @@ class TrayIcon(QSystemTrayIcon):
     motion_alerts_toggled = Signal(bool)
     cry_alerts_toggled = Signal(bool)
 
-    def __init__(self, icon: QIcon, parent=None):
+    def __init__(self, icon: QIcon, parent: QObject | None = None):
         super().__init__(icon, parent)
         self.setToolTip("Tapo C200")
 
@@ -43,42 +45,42 @@ class TrayIcon(QSystemTrayIcon):
         self.activated.connect(self._on_activated)
 
     @staticmethod
-    def _action(menu: QMenu, text: str, slot) -> QAction:
+    def _action(menu: QMenu, text: str, slot: Callable[[], object]) -> QAction:
         action = menu.addAction(text)
         action.triggered.connect(lambda _checked=False: slot())
         return action
 
     @staticmethod
-    def _checkable(menu: QMenu, text: str, slot) -> QAction:
+    def _checkable(menu: QMenu, text: str, slot: Callable[[bool], object]) -> QAction:
         action = menu.addAction(text)
         action.setCheckable(True)
         action.toggled.connect(slot)
         return action
 
-    def _on_activated(self, reason):
-        if reason in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick):
+    def _on_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
+        if reason in (QSystemTrayIcon.ActivationReason.Trigger, QSystemTrayIcon.ActivationReason.DoubleClick):
             self.toggle_window_requested.emit()
 
     # ---------- state from the main window
-    def set_window_visible(self, visible: bool):
+    def set_window_visible(self, visible: bool) -> None:
         self.window_action.setText(tr("Hide window") if visible else tr("Show window"))
 
-    def set_recording(self, recording: bool):
+    def set_recording(self, recording: bool) -> None:
         self.record_action.setText(tr("Stop recording") if recording else tr("Start recording"))
         self.setToolTip(f"Tapo C200 — {tr('Recording…')}" if recording else "Tapo C200")
 
     @staticmethod
-    def _sync(action: QAction, checked: bool):
+    def _sync(action: QAction, checked: bool) -> None:
         if action.isChecked() != checked:
             action.blockSignals(True)
             action.setChecked(checked)
             action.blockSignals(False)
 
-    def set_audio(self, enabled: bool):
+    def set_audio(self, enabled: bool) -> None:
         self._sync(self.audio_action, enabled)
 
-    def set_motion_alerts(self, enabled: bool):
+    def set_motion_alerts(self, enabled: bool) -> None:
         self._sync(self.motion_action, enabled)
 
-    def set_cry_alerts(self, enabled: bool):
+    def set_cry_alerts(self, enabled: bool) -> None:
         self._sync(self.cry_action, enabled)

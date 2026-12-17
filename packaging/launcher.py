@@ -1,4 +1,4 @@
-"""Entry point used by PyInstaller (the package uses relative imports)."""
+"""Entry point for PyInstaller, which needs a script rather than a package entry point."""
 
 import sys
 

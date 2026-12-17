@@ -7,13 +7,14 @@ from PyInstaller.utils.hooks import (
 )
 
 ROOT = Path(SPECPATH).parent
-PKG = ROOT / "tapo_c200"
+SRC = ROOT / "src"
+DATA = SRC / "tapo_c200" / "data"
 
 datas = [
-    (str(PKG / "models" / "yamnet.tflite"), "tapo_c200/models"),
-    (str(PKG / "icon.svg"), "tapo_c200"),
-    (str(PKG / "sounds" / "alert.wav"), "tapo_c200/sounds"),
-    (str(PKG / "sounds" / "chime.wav"), "tapo_c200/sounds"),
+    (str(DATA / "models" / "yamnet.tflite"), "tapo_c200/data/models"),
+    (str(DATA / "icon.svg"), "tapo_c200/data"),
+    (str(DATA / "sounds" / "alert.wav"), "tapo_c200/data/sounds"),
+    (str(DATA / "sounds" / "chime.wav"), "tapo_c200/data/sounds"),
 ]
 datas += copy_metadata("keyring")          # keyring finds its backends through entry points
 datas += collect_data_files("ai_edge_litert")
@@ -26,7 +27,7 @@ hiddenimports = (
 
 a = Analysis(
     [str(ROOT / "packaging" / "launcher.py")],
-    pathex=[str(ROOT)],
+    pathex=[str(SRC)],
     binaries=collect_dynamic_libs("ai_edge_litert"),
     datas=datas,
     hiddenimports=hiddenimports,

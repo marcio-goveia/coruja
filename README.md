@@ -44,19 +44,52 @@ the other packages (`~/.config/tapo-c200/`).
 ## Running from source
 
 Requirements: Python 3.10+, `ffmpeg` and `notify-send` (libnotify).
-[`uv`](https://docs.astral.sh/uv/) is optional; `run.sh` falls back to `python3 -m venv` + `pip`.
+[`uv`](https://docs.astral.sh/uv/) is recommended; without it `run.sh` uses `python3 -m venv` + `pip`.
 
-    ./run.sh          # runs the app (creates .venv on first run)
-    ./install.sh      # adds "Tapo C200" to the applications menu
+    ./run.sh               # runs the app (sets up the environment on first run)
+    ./run.sh --debug       # verbose log, also written to ~/.local/state/tapo-c200/
+    ./install.sh           # adds "Tapo C200" to the applications menu
 
-## Building the packages
+## Development
+
+The project uses `uv` (dependencies pinned in `uv.lock`), [ruff](https://docs.astral.sh/ruff/)
+for linting and formatting, [mypy](https://mypy-lang.org/) for types and pytest
+(with pytest-qt) for tests. CI runs all of them on every push.
+
+    uv sync                     # create .venv with the app and the dev tools
+    uv run pytest               # tests (Qt runs offscreen; stream tests need ffmpeg)
+    uv run ruff check .         # lint
+    uv run ruff format .        # format
+    uv run mypy                 # type check
+
+Code layout (`src/tapo_c200/`):
+
+| Module | Role |
+|---|---|
+| `app.py` | entry point: command line, logging, Qt setup |
+| `stream.py` | the single ffmpeg connection: video frames, audio, recording feed |
+| `camera.py` | pan/tilt and settings through the local Tapo API (pytapo), on a worker thread |
+| `alerts.py` | turns detections into notifications (cooldown, snapshots) |
+| `motion.py`, `cry.py`, `onvif.py` | motion on the video, crying in the audio, camera motion events |
+| `audio.py`, `notifications.py`, `imaging.py` | playback, desktop notifications, image helpers |
+| `config.py`, `i18n.py`, `resources.py` | settings and keyring, translations, data files |
+| `ui/` | main window, tabs, settings dialog, PiP window, tray icon, theme |
+
+## Releasing
+
+1. Update `__version__` in `src/tapo_c200/__init__.py`, the `<releases>` entry in
+   `packaging/io.github.marcio_goveia.TapoC200.metainfo.xml` and `CHANGELOG.md`.
+2. Push a tag `vX.Y.Z`: the release workflow builds and tests every package on
+   Ubuntu 24.04 and publishes them on the Releases page.
+
+To build locally:
 
     packaging/build.sh            # all formats, written to dist/
     packaging/build.sh deb tar    # only some: bundle, tar, deb, appimage, flatpak
 
-Needs the project's `.venv` plus PyInstaller, a C compiler, `dpkg-deb`, `fakeroot` and
-`flatpak` with `org.freedesktop.Platform//26.08`. `packaging/build-ffmpeg.sh` downloads and
-compiles a minimal LGPL ffmpeg (about a minute). Every bundle runs `--self-test` while building.
+This needs a C compiler, `dpkg-deb`, `fakeroot` and `flatpak` with
+`org.freedesktop.Platform//26.08`. `packaging/build-ffmpeg.sh` downloads and compiles a
+minimal LGPL ffmpeg (about a minute). Every bundle runs `--self-test` while building.
 
 ## Credentials
 
@@ -82,11 +115,11 @@ The C200 accepts only one RTSP session per stream, so the app opens a **single**
 connection that provides the video, the audio (16 kHz) and an MPEG-TS feed used for recording.
 
 The camera does not publish baby-cry events on the local network (only to the Tapo cloud/app),
-so detection runs locally with the YAMNet model (`tapo_c200/models/yamnet.tflite`).
+so detection runs locally with the YAMNet model (`src/tapo_c200/data/models/yamnet.tflite`).
 
 ## License
 
-Code under the [MIT License](LICENSE). The model `tapo_c200/models/yamnet.tflite` is Google's
+Code under the [MIT License](LICENSE). The model `src/tapo_c200/data/models/yamnet.tflite` is Google's
 YAMNet, distributed under the Apache 2.0 License.
 
 ---
@@ -119,7 +152,7 @@ Zorin OS 18, Debian 13+, Fedora 40+…); o Flatpak roda em qualquer distribuiç�
     ./run.sh          # executa (cria o .venv na 1ª vez)
     ./install.sh      # adiciona "Tapo C200" ao menu de aplicativos
 
-**Gerar os pacotes:** `packaging/build.sh` (detalhes na seção em inglês).
+**Desenvolvimento e pacotes:** `uv sync`, `uv run pytest` e `packaging/build.sh`; detalhes nas seções *Development* e *Releasing*, em inglês.
 
 **Credenciais:**
 
