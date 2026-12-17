@@ -134,6 +134,7 @@ class MainWindow(QMainWindow):
         self.cam.connected.connect(self._on_connected)
         self._updating = False
         self.restart_requested = False
+        self._was_maximized = False
 
         self._build_ui()
         self._build_shortcuts()
@@ -784,16 +785,23 @@ class MainWindow(QMainWindow):
             self.pip.move(scr.right() - 480 - 24, scr.bottom() - 270 - 24)
         if self.video._img is not None:
             self.pip.view.set_image(self.video._img)
+        self._was_maximized = self.isMaximized()
         self.pip.show()
         self.pip.raise_()
-        self.showMinimized()
+        self.pip.activateWindow()
+        # Hide (not minimize) the main window: it leaves the taskbar and Alt+Tab,
+        # so only the PiP window remains, like other PiP apps.
+        self.hide()
 
     def exit_pip(self):
         self.pip.close()
 
     def _pip_closed(self):
         self._save_pip_geometry()
-        self.showNormal()
+        if self._was_maximized:
+            self.showMaximized()
+        else:
+            self.showNormal()
         self.raise_()
         self.activateWindow()
 
