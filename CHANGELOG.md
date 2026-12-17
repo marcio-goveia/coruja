@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The AppImage icon (`.DirIcon`) is now a PNG, so file managers can show it as a thumbnail.
+
 ## [1.0.0] - 2026-12-17
 
 First release.

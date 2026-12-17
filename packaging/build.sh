@@ -131,7 +131,15 @@ build_appimage() {
     install_desktop_files "$appdir/usr/share"
     cp "$HERE/$APP_ID.desktop" "$appdir/$APP_ID.desktop"
     cp "$HERE/$APP_ID.svg" "$appdir/$APP_ID.svg"
-    cp "$HERE/$APP_ID.svg" "$appdir/.DirIcon"
+    # .DirIcon must be a PNG (file managers use it as the AppImage thumbnail).
+    QT_QPA_PLATFORM=offscreen "$ROOT/.venv/bin/python" - "$HERE/$APP_ID.svg" "$appdir/.DirIcon" <<'PY'
+import sys
+
+from PySide6.QtGui import QGuiApplication, QIcon
+
+app = QGuiApplication([])
+assert QIcon(sys.argv[1]).pixmap(256, 256).save(sys.argv[2], "PNG")
+PY
     install -m 755 "$HERE/appimage/AppRun" "$appdir/AppRun"
     mkdir -p "$DIST"
     appimagetool --no-appstream "$appdir" "$DIST/Tapo_C200-$VERSION-$ARCH.AppImage"
