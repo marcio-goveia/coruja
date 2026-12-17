@@ -51,6 +51,12 @@
     <internet>offline-only</internet>
   </requires>
   <releases>
+    <release version="2.0.1" date="2026-12-17">
+      <description>
+        <p>The app closes right away instead of taking about 3 seconds. The Picture-in-Picture
+          controls use flat icons that stay centered on Windows.</p>
+      </description>
+    </release>
     <release version="2.0.0" date="2026-12-17">
       <description>
         <p>Tapo C200 is now called Coruja. Settings and passwords of the old version are

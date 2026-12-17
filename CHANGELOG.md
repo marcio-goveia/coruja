@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-17
+
 ### Fixed
 
 - Closing the app took about 3 seconds: ffmpeg was left blocked while shutting down and had
@@ -119,6 +121,7 @@ First release.
 
 `SHA256SUMS` lists the checksums of every file.
 
+[2.0.1]: https://github.com/marcio-goveia/coruja/releases/tag/v2.0.1
 [2.0.0]: https://github.com/marcio-goveia/coruja/releases/tag/v2.0.0
 [1.1.0]: https://github.com/marcio-goveia/coruja/releases/tag/v1.1.0
 [1.0.0]: https://github.com/marcio-goveia/coruja/releases/tag/v1.0.0
