@@ -4,6 +4,8 @@ from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
+from .i18n import tr
+
 
 # --------------------------------------------------------------------------- video widget
 class VideoView(QWidget):
@@ -13,7 +15,7 @@ class VideoView(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._img: QImage | None = None
-        self.message = "Sem vídeo"
+        self.message = tr("No video")
         self.aim_enabled = True
         self.recording = False
         self.setMinimumSize(480, 270)

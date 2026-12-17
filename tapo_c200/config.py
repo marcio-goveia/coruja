@@ -43,6 +43,7 @@ class Config:
     cry_sensitivity: str = "medium"  # low / medium / high
     alert_sound: bool = True
     alert_cooldown_s: int = 60
+    language: str = "auto"  # auto (system locale) / en / es / pt_BR
     use_keyring: bool = True
     window_geometry: str = ""
     extra: dict = field(default_factory=dict)

@@ -2,7 +2,6 @@
 
 import queue
 import threading
-import time
 import zipfile
 from pathlib import Path
 
@@ -10,6 +9,7 @@ import numpy as np
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtMultimedia import QAudioFormat, QAudioSink, QMediaDevices
 
+from .i18n import tr
 from .stream import AUDIO_RATE
 
 MODEL_PATH = Path(__file__).resolve().parent / "models" / "yamnet.tflite"
@@ -128,7 +128,7 @@ class CryDetector(QObject):
             output_index = interpreter.get_output_details()[0]["index"]
         except Exception as exc:  # missing runtime/model
             self._running = False
-            self.error.emit(f"Detector de choro indisponível: {exc}")
+            self.error.emit(tr("Cry detector unavailable: {error}", error=exc))
             return
 
         window = np.zeros(YAMNET_WINDOW, np.float32)

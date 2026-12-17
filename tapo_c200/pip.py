@@ -6,6 +6,7 @@ from PySide6.QtCore import QEvent, QPoint, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QToolButton, QWidget
 
+from .i18n import tr
 from .video import VideoView
 
 DEBUG = os.environ.get("TAPO_DEBUG_PIP") == "1"
@@ -110,19 +111,19 @@ class PipWindow(QWidget):
         top_layout = QHBoxLayout(self.top_bar)
         top_layout.setContentsMargins(6, 6, 6, 0)
         self.audio_button = self._tool_button(
-            "🔊", "Ligar/desligar som (Ctrl+M)", self.audio_toggle_requested.emit)
+            "🔊", tr("Sound on/off (Ctrl+M)"), self.audio_toggle_requested.emit)
         top_layout.addWidget(self.audio_button)
         top_layout.addStretch()
         top_layout.addWidget(self._tool_button(
-            "⤢", "Voltar à janela principal (duplo clique)", self.restore_requested.emit))
-        top_layout.addWidget(self._tool_button("✕", "Fechar PiP", self.close))
+            "⤢", tr("Back to the main window (double click)"), self.restore_requested.emit))
+        top_layout.addWidget(self._tool_button("✕", tr("Close PiP"), self.close))
 
         # Edge arrows that move the camera
         self.arrows: dict[str, QToolButton] = {}
         for key, text, dx, dy in (("left", "◀", -1, 0), ("right", "▶", 1, 0),
                                   ("up", "▲", 0, 1), ("down", "▼", 0, -1)):
             button = self._tool_button(
-                text, "Mover câmera",
+                text, tr("Move camera"),
                 lambda _=False, dx=dx, dy=dy: self.move_requested.emit(dx, dy))
             button.setAutoRepeat(True)
             button.setAutoRepeatDelay(450)

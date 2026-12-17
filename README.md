@@ -3,7 +3,7 @@
 *[Leia em português](#português)*
 
 Desktop app (PySide6) to view and control a TP-Link Tapo C200 camera over the local network.
-The user interface is in Brazilian Portuguese.
+The interface is available in English, Spanish and Brazilian Portuguese.
 
 ## Features
 
@@ -20,6 +20,7 @@ The user interface is in Brazilian Portuguese.
 - Snapshots (`~/Pictures/Tapo`) and recordings without re-encoding (`~/Videos/Tapo`);
   localized folders such as `~/Imagens` and `~/Vídeos` are used when they exist
 - Motor calibration and camera reboot
+- Interface language: English, Español, Português (Brasil) or the system default (⚙ Settings)
 
 ## Requirements
 
@@ -69,7 +70,7 @@ YAMNet, distributed under the Apache 2.0 License.
 ## Português
 
 App desktop (PySide6) para monitorar e controlar a câmera TP-Link Tapo C200 pela rede local.
-A interface do app é em português.
+A interface está disponível em inglês, espanhol e português do Brasil (⚙ Configurar › Idioma).
 
 **Recursos:** vídeo ao vivo (HD/SD) com tela cheia; movimento da câmera pelo direcional,
 teclado ou clicando no vídeo; posições salvas; privacidade, LED, detecção de movimento,

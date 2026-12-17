@@ -14,6 +14,8 @@ from pathlib import Path
 import requests
 from PySide6.QtCore import QObject, Signal
 
+from .i18n import tr
+
 ONVIF_PORT = 2020
 SUBSCRIPTION_SECONDS = 600
 RENEW_AFTER_SECONDS = 480
@@ -132,7 +134,7 @@ class MotionWatcher(QObject):
             address = None
             try:
                 address = self._subscribe()
-                self.status.emit("Monitorando movimento")
+                self.status.emit(tr("Watching for motion"))
                 backoff = 2
                 subscribed_at = time.monotonic()
                 while self._running and time.monotonic() - subscribed_at < RENEW_AFTER_SECONDS:
@@ -140,7 +142,7 @@ class MotionWatcher(QObject):
                         if event.get("IsMotion") == "true":
                             self.motion.emit()
             except Exception as exc:
-                self.status.emit(f"Eventos de movimento indisponíveis ({exc}); tentando de novo")
+                self.status.emit(tr("Motion events unavailable ({error}); retrying", error=exc))
                 end = time.monotonic() + backoff
                 while self._running and time.monotonic() < end:
                     time.sleep(0.5)

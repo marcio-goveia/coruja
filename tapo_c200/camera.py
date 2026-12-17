@@ -11,6 +11,7 @@ from typing import Any, Callable
 from PySide6.QtCore import QObject, Signal
 
 from .config import Config
+from .i18n import AUTH_REFUSED, tr
 
 
 class CameraController(QObject):
@@ -41,7 +42,7 @@ class CameraController(QObject):
 
         cfg = self._cfg
         if not cfg or not cfg.host:
-            raise RuntimeError("Câmera não configurada")
+            raise RuntimeError(tr("Camera not configured"))
         attempts = []
         if cfg.cloud_password:
             attempts.append(("admin", cfg.cloud_password, cfg.cloud_password))
@@ -56,7 +57,7 @@ class CameraController(QObject):
                 return t
             except Exception as e:  # try the next credential
                 last = e
-        raise RuntimeError(_friendly(last) if last else "Informe a senha da conta Tapo")
+        raise RuntimeError(_friendly(last) if last else tr("Enter the Tapo account password"))
 
     def submit(self, tag: str, fn: Callable[[Any], Any]):
         """Run fn(tapo) on the worker thread and emit result/error with the tag."""
@@ -140,10 +141,9 @@ def _friendly(e: Exception) -> str:
     s = str(e)
     low = s.lower()
     if "temporary suspension" in low or "-40404" in s:
-        return "Câmera bloqueou logins temporariamente (muitas tentativas). Aguarde ~30 min."
+        return tr("The camera temporarily blocked logins (too many attempts). Wait about 30 min.")
     if "invalid authentication" in low or "-40401" in s or "-40411" in s or "unauthorized" in low:
-        return ("Autenticação recusada. Use a senha da conta Tapo (nuvem) e ative "
-                "'Compatibilidade com terceiros' no app (Eu > Tapo Lab).")
+        return tr(AUTH_REFUSED)
     if "timed out" in low or "timeout" in low or "connection" in low or "max retries" in low:
-        return "Sem resposta da câmera (verifique IP/rede)."
+        return tr("No response from the camera (check IP/network).")
     return s or e.__class__.__name__

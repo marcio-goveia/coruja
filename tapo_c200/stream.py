@@ -20,6 +20,8 @@ import numpy as np
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QImage
 
+from .i18n import tr
+
 AUDIO_RATE = 16000
 AUDIO_CHUNK_BYTES = AUDIO_RATE * 2 // 10  # 100 ms of s16le mono
 _VIDEO_SIZE_RE = re.compile(r"Stream #0:\d+.*Video: .*?[ ,](\d{2,5})x(\d{2,5})[ ,\[]")
@@ -104,7 +106,7 @@ class CameraStream(QObject):
     def _supervise(self):
         backoff = 1.0
         while self._running:
-            self.status.emit("Conectando ao stream…")
+            self.status.emit(tr("Connecting to the stream…"))
             audio_r, audio_w = os.pipe()
             ts_r, ts_w = os.pipe()
             try:
@@ -116,7 +118,7 @@ class CameraStream(QObject):
             except OSError as exc:
                 for fd in (audio_r, audio_w, ts_r, ts_w):
                     os.close(fd)
-                self.status.emit(f"Falha ao iniciar ffmpeg: {exc}")
+                self.status.emit(tr("Failed to start ffmpeg: {error}", error=exc))
                 return
             # The child owns the write ends now.
             os.close(audio_w)
@@ -146,9 +148,9 @@ class CameraStream(QObject):
                 break
             if got_frames:
                 backoff = 1.0
-                self.status.emit("Stream perdido, reconectando…")
+                self.status.emit(tr("Stream lost, reconnecting…"))
             else:
-                self.status.emit(f"Falha ao abrir o stream. Nova tentativa em {backoff:.0f}s")
+                self.status.emit(tr("Failed to open the stream. Retrying in {seconds}s", seconds=f"{backoff:.0f}"))
             self._sleep(backoff)
             backoff = min(backoff * 2, 15)
 
@@ -197,7 +199,7 @@ class CameraStream(QObject):
             if not got_any:
                 got_any = True
                 self.connected.emit(True)
-                self.status.emit("Stream conectado")
+                self.status.emit(tr("Stream connected"))
             self._last_frame_time = time.monotonic()
             frame = np.frombuffer(buffer, np.uint8).reshape(self.height, self.width, 3).copy()
             self.last_frame = frame

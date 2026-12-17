@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, Qt, QTimer
-from PySide6.QtGui import QAction, QIcon, QKeySequence
+from PySide6.QtGui import QAction, QColor, QIcon, QKeySequence, QPalette
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
     QFrame, QGridLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
@@ -15,6 +15,8 @@ from PySide6.QtWidgets import (
 )
 
 from . import config as config_mod
+from . import i18n
+from .i18n import tr
 from .camera import CameraController
 from .pip import PipWindow
 from .audio import AudioPlayer, CryDetector
@@ -29,43 +31,45 @@ ICON_PATH = Path(__file__).resolve().parent / "icon.svg"
 class SettingsDialog(QDialog):
     def __init__(self, cfg: config_mod.Config, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Configurações da câmera")
+        self.setWindowTitle(tr("Camera settings"))
         self.cfg = cfg
         f = QFormLayout(self)
 
         self.host = QLineEdit(cfg.host)
-        self.host.setPlaceholderText("ex.: 192.168.0.50")
+        self.host.setPlaceholderText(tr("e.g. 192.168.0.50"))
         self.rtsp_user = QLineEdit(cfg.rtsp_user)
         self.rtsp_pass = QLineEdit(cfg.rtsp_password)
         self.rtsp_pass.setEchoMode(QLineEdit.Password)
         self.cloud_pass = QLineEdit(cfg.cloud_password)
         self.cloud_pass.setEchoMode(QLineEdit.Password)
         self.stream = QComboBox()
-        self.stream.addItem("Alta (stream1 – 1080p)", "stream1")
-        self.stream.addItem("Baixa (stream2 – 360p)", "stream2")
+        self.stream.addItem(tr("High (stream1)"), "stream1")
+        self.stream.addItem(tr("Low (stream2)"), "stream2")
         self.stream.setCurrentIndex(0 if cfg.stream == "stream1" else 1)
-        self.inv_pan = QCheckBox("Inverter horizontal")
+        self.inv_pan = QCheckBox(tr("Invert horizontal"))
         self.inv_pan.setChecked(cfg.invert_pan)
-        self.inv_tilt = QCheckBox("Inverter vertical (câmera de cabeça para baixo)")
+        self.inv_tilt = QCheckBox(tr("Invert vertical (camera mounted upside down)"))
         self.inv_tilt.setChecked(cfg.invert_tilt)
-        self.keyring = QCheckBox("Guardar senhas no chaveiro do sistema")
+        self.keyring = QCheckBox(tr("Store passwords in the system keyring"))
         self.keyring.setChecked(cfg.use_keyring)
+        self.language = QComboBox()
+        self.language.addItem(tr("System default"), "auto")
+        for code, name in i18n.LANGUAGES.items():
+            self.language.addItem(name, code)
+        self.language.setCurrentIndex(max(0, self.language.findData(cfg.language)))
 
         hint = QLabel(
-            "<small><b>Conta da câmera</b>: criada no app Tapo em Configurações da câmera › "
-            "Configurações avançadas › Conta da câmera (é a mesma do RTSP).<br>"
-            "<b>Senha da conta Tapo</b>: a senha do seu login TP-Link/Tapo; necessária para "
-            "mover a câmera. Em firmwares recentes ative também <i>Eu › Tapo Lab › "
-            "Compatibilidade com terceiros</i>.</small>"
+            tr(i18n.SETTINGS_HINT)
         )
         hint.setWordWrap(True)
         hint.setMinimumWidth(420)
 
-        f.addRow("IP da câmera", self.host)
-        f.addRow("Usuário (conta da câmera)", self.rtsp_user)
-        f.addRow("Senha (conta da câmera)", self.rtsp_pass)
-        f.addRow("Senha da conta Tapo", self.cloud_pass)
-        f.addRow("Qualidade do vídeo", self.stream)
+        f.addRow(tr("Camera IP"), self.host)
+        f.addRow(tr("User (camera account)"), self.rtsp_user)
+        f.addRow(tr("Password (camera account)"), self.rtsp_pass)
+        f.addRow(tr("Tapo account password"), self.cloud_pass)
+        f.addRow(tr("Video quality"), self.stream)
+        f.addRow(tr("Language"), self.language)
         f.addRow("", self.inv_pan)
         f.addRow("", self.inv_tilt)
         f.addRow("", self.keyring)
@@ -77,7 +81,7 @@ class SettingsDialog(QDialog):
 
     def _accept(self):
         if not self.host.text().strip():
-            QMessageBox.warning(self, "Faltando", "Informe o IP da câmera.")
+            QMessageBox.warning(self, tr("Missing information"), tr("Enter the camera IP."))
             return
         c = self.cfg
         c.host = self.host.text().strip()
@@ -88,6 +92,7 @@ class SettingsDialog(QDialog):
         c.invert_pan = self.inv_pan.isChecked()
         c.invert_tilt = self.inv_tilt.isChecked()
         c.use_keyring = self.keyring.isChecked()
+        c.language = self.language.currentData()
         self.accept()
 
 
@@ -128,6 +133,7 @@ class MainWindow(QMainWindow):
         self.cam.error.connect(self._on_error)
         self.cam.connected.connect(self._on_connected)
         self._updating = False
+        self.restart_requested = False
 
         self._build_ui()
         self._build_shortcuts()
@@ -172,7 +178,7 @@ class MainWindow(QMainWindow):
         sl.setContentsMargins(14, 14, 14, 14)
         sl.setSpacing(10)
 
-        self.conn_label = QLabel("Desconectado")
+        self.conn_label = QLabel(tr("Disconnected"))
         self.conn_label.setObjectName("conn")
         self.conn_label.setWordWrap(True)
         sl.addWidget(self.conn_label)
@@ -186,12 +192,12 @@ class MainWindow(QMainWindow):
         alerts_tab.setObjectName("tabpage")
         alerts_layout = QVBoxLayout(alerts_tab)
         alerts_layout.setContentsMargins(0, 4, 0, 0)
-        self.tabs.addTab(control_tab, "Controle")
-        self.tabs.addTab(alerts_tab, "Áudio e alertas")
+        self.tabs.addTab(control_tab, tr("Control"))
+        self.tabs.addTab(alerts_tab, tr("Audio and alerts"))
         sl.addWidget(self.tabs)
 
         # --- PTZ
-        g = QGroupBox("Movimento")
+        g = QGroupBox(tr("Movement"))
         gl = QVBoxLayout(g)
         grid = QGridLayout()
         grid.setSpacing(6)
@@ -212,7 +218,7 @@ class MainWindow(QMainWindow):
         center = QPushButton("⟲")
         center.setObjectName("dpad")
         center.setFixedSize(58, 50)
-        center.setToolTip("Calibrar motor (volta à posição de referência)")
+        center.setToolTip(tr("Calibrate motor (returns to the reference position)"))
         center.clicked.connect(self.calibrate)
         grid.addWidget(center, 1, 1)
         wrap = QHBoxLayout()
@@ -222,7 +228,7 @@ class MainWindow(QMainWindow):
         gl.addLayout(wrap)
 
         srow = QHBoxLayout()
-        srow.addWidget(QLabel("Passo"))
+        srow.addWidget(QLabel(tr("Step")))
         self.step_slider = QSlider(Qt.Horizontal)
         self.step_slider.setRange(2, 45)
         self.step_slider.setValue(self.cfg.step_degrees)
@@ -233,33 +239,33 @@ class MainWindow(QMainWindow):
         srow.addWidget(self.step_lbl)
         gl.addLayout(srow)
 
-        self.aim_cb = QCheckBox("Clicar no vídeo para mirar")
+        self.aim_cb = QCheckBox(tr("Click on the video to aim"))
         self.aim_cb.setChecked(True)
         self.aim_cb.toggled.connect(lambda v: setattr(self.video, "aim_enabled", v))
         gl.addWidget(self.aim_cb)
         control_layout.addWidget(g)
 
         # --- presets
-        g = QGroupBox("Posições salvas")
+        g = QGroupBox(tr("Saved positions"))
         gl = QVBoxLayout(g)
         self.preset_list = QListWidget()
         self.preset_list.setMaximumHeight(90)
         self.preset_list.itemDoubleClicked.connect(lambda _i: self.goto_preset())
         gl.addWidget(self.preset_list)
         row = QHBoxLayout()
-        row.addWidget(_btn("Ir", "Mover para a posição selecionada", self.goto_preset))
-        row.addWidget(_btn("Salvar atual", "Salvar a posição atual", self.save_preset))
-        row.addWidget(_btn("Excluir", None, self.delete_preset))
+        row.addWidget(_btn(tr("Go"), tr("Move to the selected position"), self.goto_preset))
+        row.addWidget(_btn(tr("Save current"), tr("Save the current position"), self.save_preset))
+        row.addWidget(_btn(tr("Delete"), None, self.delete_preset))
         gl.addLayout(row)
         control_layout.addWidget(g)
 
         # --- switches
-        g = QGroupBox("Câmera")
+        g = QGroupBox(tr("Camera"))
         gl = QVBoxLayout(g)
-        self.sw_privacy = QCheckBox("Modo privacidade")
-        self.sw_led = QCheckBox("LED de status")
-        self.sw_motion = QCheckBox("Detecção de movimento")
-        self.sw_track = QCheckBox("Rastreamento automático")
+        self.sw_privacy = QCheckBox(tr("Privacy mode"))
+        self.sw_led = QCheckBox(tr("Status LED"))
+        self.sw_motion = QCheckBox(tr("Motion detection"))
+        self.sw_track = QCheckBox(tr("Auto tracking"))
         for w, key in (
             (self.sw_privacy, "privacy"), (self.sw_led, "led"),
             (self.sw_motion, "motion"), (self.sw_track, "autotrack"),
@@ -267,11 +273,11 @@ class MainWindow(QMainWindow):
             w.toggled.connect(lambda v, key=key: self._toggle(key, v))
             gl.addWidget(w)
         nrow = QHBoxLayout()
-        nrow.addWidget(QLabel("Visão noturna"))
+        nrow.addWidget(QLabel(tr("Night vision")))
         self.night = QComboBox()
-        self.night.addItem("Automática", "auto")
-        self.night.addItem("Sempre ligada", "on")
-        self.night.addItem("Desligada", "off")
+        self.night.addItem(tr("Auto"), "auto")
+        self.night.addItem(tr("Always on"), "on")
+        self.night.addItem(tr("Off"), "off")
         self.night.currentIndexChanged.connect(self._night_changed)
         nrow.addWidget(self.night, 1)
         gl.addLayout(nrow)
@@ -282,19 +288,19 @@ class MainWindow(QMainWindow):
 
         # --- actions
         row = QGridLayout()
-        self.snap_btn = _btn("📷 Foto", "Salvar imagem (Ctrl+S)", self.snapshot)
-        self.rec_btn = _btn("⏺ Gravar", "Gravar vídeo (Ctrl+R)", self.toggle_record)
+        self.snap_btn = _btn(tr("📷 Photo"), tr("Save image (Ctrl+S)"), self.snapshot)
+        self.rec_btn = _btn(tr("⏺ Record"), tr("Record video (Ctrl+R)"), self.toggle_record)
         row.addWidget(self.snap_btn, 0, 0)
         row.addWidget(self.rec_btn, 0, 1)
-        row.addWidget(_btn("⛶ Tela cheia", "F11 / duplo clique", self.toggle_fullscreen), 1, 0)
-        row.addWidget(_btn("⚙ Configurar", None, self.open_settings), 1, 1)
-        row.addWidget(_btn("⧉ PiP", "Vídeo flutuante sempre no topo (Ctrl+P)", self.enter_pip), 2, 0)
-        row.addWidget(_btn("↻ Reconectar", None, self.start_all), 2, 1)
-        row.addWidget(_btn("⏻ Reiniciar câm.", None, self.reboot), 3, 0, 1, 2)
+        row.addWidget(_btn(tr("⛶ Full screen"), tr("F11 / double click"), self.toggle_fullscreen), 1, 0)
+        row.addWidget(_btn(tr("⚙ Settings"), None, self.open_settings), 1, 1)
+        row.addWidget(_btn("⧉ PiP", tr("Floating always-on-top video (Ctrl+P)"), self.enter_pip), 2, 0)
+        row.addWidget(_btn(tr("↻ Reconnect"), None, self.start_all), 2, 1)
+        row.addWidget(_btn(tr("⏻ Reboot camera"), None, self.reboot), 3, 0, 1, 2)
         sl.addLayout(row)
         sl.addStretch()
 
-        hint = QLabel("<small>Setas/WASD movem · F11 tela cheia · Ctrl+P PiP · Ctrl+M som · Ctrl+S foto</small>")
+        hint = QLabel(tr("<small>Arrows/WASD move · F11 full screen · Ctrl+P PiP · Ctrl+M sound · Ctrl+S photo</small>"))
         hint.setObjectName("hint")
         hint.setWordWrap(True)
         sl.addWidget(hint)
@@ -320,14 +326,14 @@ class MainWindow(QMainWindow):
     def _build_alerts_tab(self, layout: QVBoxLayout):
         cfg = self.cfg
         # --- audio
-        g = QGroupBox("Áudio")
+        g = QGroupBox(tr("Audio"))
         gl = QVBoxLayout(g)
-        self.audio_cb = QCheckBox("Ouvir o som da câmera")
+        self.audio_cb = QCheckBox(tr("Play camera sound"))
         self.audio_cb.setChecked(cfg.audio_enabled)
         self.audio_cb.toggled.connect(self._audio_toggled)
         gl.addWidget(self.audio_cb)
         vrow = QHBoxLayout()
-        vrow.addWidget(QLabel("Volume"))
+        vrow.addWidget(QLabel(tr("Volume")))
         self.volume_slider = QSlider(Qt.Horizontal)
         self.volume_slider.setRange(0, 100)
         self.volume_slider.setValue(round(cfg.volume * 100))
@@ -337,9 +343,9 @@ class MainWindow(QMainWindow):
         layout.addWidget(g)
 
         # --- notifications
-        g = QGroupBox("Notificações")
+        g = QGroupBox(tr("Notifications"))
         gl = QVBoxLayout(g)
-        self.notify_motion_cb = QCheckBox("Movimento detectado")
+        self.notify_motion_cb = QCheckBox(tr("Motion detected"))
         self.notify_motion_cb.setChecked(cfg.notify_motion)
         self.notify_motion_cb.toggled.connect(self._alert_settings_changed)
         gl.addWidget(self.notify_motion_cb)
@@ -347,62 +353,60 @@ class MainWindow(QMainWindow):
         mform = QFormLayout()
         mform.setContentsMargins(18, 0, 0, 0)
         self.motion_source = QComboBox()
-        self.motion_source.addItem("Este computador", "local")
-        self.motion_source.addItem("Câmera (ONVIF)", "camera")
+        self.motion_source.addItem(tr("This computer"), "local")
+        self.motion_source.addItem(tr("Camera (ONVIF)"), "camera")
         self.motion_source.setToolTip(
-            "Este computador: analisa o vídeo aqui (ignora o giro da câmera).\n"
-            "Câmera: usa a detecção da própria câmera via ONVIF (precisa estar ligada na aba "
-            "Controle; em alguns firmwares da C200 esses eventos não chegam).")
+            tr(i18n.MOTION_SOURCE_TIP))
         self.motion_source.setCurrentIndex(max(0, self.motion_source.findData(cfg.motion_source)))
         self.motion_source.currentIndexChanged.connect(self._alert_settings_changed)
-        mform.addRow("Fonte", self.motion_source)
+        mform.addRow(tr("Source"), self.motion_source)
         self.motion_sensitivity = QComboBox()
-        self.motion_sensitivity.addItem("Alta", "high")
-        self.motion_sensitivity.addItem("Média", "medium")
-        self.motion_sensitivity.addItem("Baixa", "low")
+        self.motion_sensitivity.addItem(tr("High"), "high")
+        self.motion_sensitivity.addItem(tr("Medium"), "medium")
+        self.motion_sensitivity.addItem(tr("Low"), "low")
         self.motion_sensitivity.setCurrentIndex(
             max(0, self.motion_sensitivity.findData(cfg.motion_sensitivity)))
         self.motion_sensitivity.currentIndexChanged.connect(self._alert_settings_changed)
-        mform.addRow("Sensibilidade", self.motion_sensitivity)
+        mform.addRow(tr("Sensitivity"), self.motion_sensitivity)
         gl.addLayout(mform)
 
-        self.notify_cry_cb = QCheckBox("Bebê chorando")
+        self.notify_cry_cb = QCheckBox(tr("Baby crying"))
         self.notify_cry_cb.setChecked(cfg.notify_cry)
         self.notify_cry_cb.setToolTip(
-            "Analisa o áudio da câmera neste computador com IA (YAMNet), sem enviar nada à nuvem.")
+            tr("Analyzes the camera audio on this computer with AI (YAMNet), without sending anything to the cloud."))
         self.notify_cry_cb.toggled.connect(self._alert_settings_changed)
         gl.addWidget(self.notify_cry_cb)
 
         cform = QFormLayout()
         cform.setContentsMargins(18, 0, 0, 0)
         self.cry_sensitivity = QComboBox()
-        self.cry_sensitivity.addItem("Alta", "high")
-        self.cry_sensitivity.addItem("Média", "medium")
-        self.cry_sensitivity.addItem("Baixa", "low")
+        self.cry_sensitivity.addItem(tr("High"), "high")
+        self.cry_sensitivity.addItem(tr("Medium"), "medium")
+        self.cry_sensitivity.addItem(tr("Low"), "low")
         self.cry_sensitivity.setCurrentIndex(max(0, self.cry_sensitivity.findData(cfg.cry_sensitivity)))
         self.cry_sensitivity.currentIndexChanged.connect(self._alert_settings_changed)
-        cform.addRow("Sensibilidade", self.cry_sensitivity)
-        self.cry_level = QLabel("Nível de choro: —")
+        cform.addRow(tr("Sensitivity"), self.cry_sensitivity)
+        self.cry_level = QLabel(tr("Crying level: —"))
         self.cry_level.setObjectName("hint")
         cform.addRow(self.cry_level)
         gl.addLayout(cform)
 
-        self.alert_sound_cb = QCheckBox("Tocar som no alerta")
+        self.alert_sound_cb = QCheckBox(tr("Play a sound on alerts"))
         self.alert_sound_cb.setChecked(cfg.alert_sound)
         self.alert_sound_cb.toggled.connect(self._alert_settings_changed)
         gl.addWidget(self.alert_sound_cb)
 
         krow = QHBoxLayout()
-        krow.addWidget(QLabel("Intervalo mínimo"))
+        krow.addWidget(QLabel(tr("Minimum interval")))
         self.cooldown = QSpinBox()
         self.cooldown.setRange(10, 3600)
         self.cooldown.setSuffix(" s")
         self.cooldown.setValue(cfg.alert_cooldown_s)
-        self.cooldown.setToolTip("Tempo mínimo entre dois alertas do mesmo tipo")
+        self.cooldown.setToolTip(tr("Minimum time between two alerts of the same type"))
         self.cooldown.valueChanged.connect(self._alert_settings_changed)
         krow.addWidget(self.cooldown, 1)
         gl.addLayout(krow)
-        gl.addWidget(_btn("Testar notificação", None, lambda: self._on_alert("test")))
+        gl.addWidget(_btn(tr("Test notification"), None, lambda: self._on_alert("test")))
         self.motion_status = QLabel("")
         self.motion_status.setObjectName("hint")
         self.motion_status.setWordWrap(True)
@@ -410,7 +414,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(g)
 
         # --- event history
-        g = QGroupBox("Eventos recentes")
+        g = QGroupBox(tr("Recent events"))
         gl = QVBoxLayout(g)
         self.event_list = QListWidget()
         self.event_list.setMinimumHeight(110)
@@ -447,7 +451,7 @@ class MainWindow(QMainWindow):
     def start_all(self):
         self.start_stream()
         self.cam.configure(self.cfg)
-        self.conn_label.setText("Conectando ao controle…")
+        self.conn_label.setText(tr("Connecting to the camera control…"))
         self.conn_label.setProperty("state", "pending")
         self._restyle(self.conn_label)
         self.cam.connect()
@@ -457,14 +461,14 @@ class MainWindow(QMainWindow):
     def start_stream(self):
         self._stop_stream()
         if not (self.cfg.host and self.cfg.rtsp_user):
-            self.video.message = "Configure IP e conta da câmera (⚙ Configurar)"
+            self.video.message = tr("Set the camera IP and account (⚙ Settings)")
             self.video.update()
             return
         if not ffmpeg_available():
-            self.video.message = "Instale o ffmpeg: sudo apt install ffmpeg"
+            self.video.message = tr("Install ffmpeg: sudo apt install ffmpeg")
             self.video.update()
             return
-        self.video.message = "Conectando…"
+        self.video.message = tr("Connecting…")
         self.video.set_image(None)
         stream = CameraStream(self.cfg.rtsp_url, parent=self)
         stream.frame_ready.connect(self.video.set_image)
@@ -473,7 +477,7 @@ class MainWindow(QMainWindow):
         stream.audio_chunk.connect(self.audio_player.feed)
         stream.audio_chunk.connect(self.cry_detector.feed)
         stream.recording_saved.connect(
-            lambda path: self.statusBar().showMessage(f"Vídeo salvo em {path}", 10000))
+            lambda path: self.statusBar().showMessage(tr("Video saved to {path}", path=path), 10000))
         stream.start()
         self.stream = stream
         self.audio_player.set_enabled(self.cfg.audio_enabled)
@@ -519,7 +523,8 @@ class MainWindow(QMainWindow):
 
     # ---------------- controller responses
     def _on_connected(self, ok: bool, msg: str):
-        self.conn_label.setText(("● Conectado — " if ok else "● Controle indisponível — ") + msg)
+        self.conn_label.setText(
+            tr("● Connected — {info}" if ok else "● Control unavailable — {info}", info=msg))
         self.conn_label.setProperty("state", "ok" if ok else "err")
         self._restyle(self.conn_label)
         self._set_controls_enabled(ok)
@@ -534,12 +539,12 @@ class MainWindow(QMainWindow):
         elif tag == "presets":
             self._fill_presets(out)
         elif tag == "reboot":
-            self.statusBar().showMessage("Câmera reiniciando…", 8000)
+            self.statusBar().showMessage(tr("Camera rebooting…"), 8000)
         elif tag == "calibrate":
-            self.statusBar().showMessage("Calibrando motor…", 5000)
+            self.statusBar().showMessage(tr("Calibrating motor…"), 5000)
 
     def _on_error(self, tag: str, msg: str):
-        self.statusBar().showMessage(f"Erro ({tag}): {msg}", 8000)
+        self.statusBar().showMessage(tr("Error ({tag}): {message}", tag=tag, message=msg), 8000)
         if tag.startswith("set_"):
             self.cam.load_state()  # resync the switches
 
@@ -586,13 +591,12 @@ class MainWindow(QMainWindow):
         self.cam.move(x, y)
 
     def calibrate(self):
-        if QMessageBox.question(self, "Calibrar", "Calibrar o motor? A câmera vai girar "
-                                "completamente e voltar.") == QMessageBox.Yes:
+        if QMessageBox.question(self, tr("Calibrate"), tr("Calibrate the motor? The camera will turn all the way around and come back.")) == QMessageBox.Yes:
             self.local_motion.suppress(60)
             self.cam.submit("calibrate", lambda t: t.calibrateMotor())
 
     def reboot(self):
-        if QMessageBox.question(self, "Reiniciar", "Reiniciar a câmera?") == QMessageBox.Yes:
+        if QMessageBox.question(self, tr("Reboot"), tr("Reboot the camera?")) == QMessageBox.Yes:
             self.cam.submit("reboot", lambda t: t.reboot())
 
     def _toggle(self, key, on):
@@ -623,7 +627,7 @@ class MainWindow(QMainWindow):
             self.cam.submit("preset_go", lambda t: t.setPreset(pid))
 
     def save_preset(self):
-        name, ok = QInputDialog.getText(self, "Salvar posição", "Nome da posição:")
+        name, ok = QInputDialog.getText(self, tr("Save position"), tr("Position name:"))
         if ok and name.strip():
             n = name.strip()
             self.cam.submit("preset_save", lambda t: t.savePreset(n))
@@ -631,13 +635,13 @@ class MainWindow(QMainWindow):
     def delete_preset(self):
         pid, name = self._selected_preset()
         if pid is not None and QMessageBox.question(
-                self, "Excluir", f"Excluir a posição “{name}”?") == QMessageBox.Yes:
+                self, tr("Delete"), tr("Delete the position “{name}”?", name=name)) == QMessageBox.Yes:
             self.cam.submit("preset_delete", lambda t: t.deletePreset(pid))
 
     def snapshot(self):
         frame = self.stream.last_frame if self.stream else None
         if frame is None:
-            self.statusBar().showMessage("Sem imagem para salvar", 3000)
+            self.statusBar().showMessage(tr("No image to save"), 3000)
             return
         import cv2
         d = Path.home() / "Imagens" if (Path.home() / "Imagens").exists() else Path.home() / "Pictures"
@@ -645,7 +649,7 @@ class MainWindow(QMainWindow):
         d.mkdir(parents=True, exist_ok=True)
         path = d / time.strftime("tapo_%Y-%m-%d_%H-%M-%S.jpg")
         cv2.imwrite(str(path), frame, [cv2.IMWRITE_JPEG_QUALITY, 95])
-        self.statusBar().showMessage(f"Foto salva em {path}", 6000)
+        self.statusBar().showMessage(tr("Photo saved to {path}", path=path), 6000)
 
     def toggle_record(self):
         if not self.stream:
@@ -653,17 +657,17 @@ class MainWindow(QMainWindow):
         if self.stream.recording:
             self.stream.stop_recording()
             self._set_recording_ui(False)
-            self.statusBar().showMessage("Finalizando o vídeo…", 5000)
+            self.statusBar().showMessage(tr("Finishing the video…"), 5000)
             return
         base = Path.home() / "Vídeos" if (Path.home() / "Vídeos").exists() else Path.home() / "Videos"
         folder = base / "Tapo"
         folder.mkdir(parents=True, exist_ok=True)
         self.stream.start_recording(folder / time.strftime("tapo_%Y-%m-%d_%H-%M-%S.mp4"))
         self._set_recording_ui(True)
-        self.statusBar().showMessage("Gravando…")
+        self.statusBar().showMessage(tr("Recording…"))
 
     def _set_recording_ui(self, recording: bool):
-        self.rec_btn.setText("⏹ Parar" if recording else "⏺ Gravar")
+        self.rec_btn.setText(tr("⏹ Stop") if recording else tr("⏺ Record"))
         self.video.recording = recording
         self.pip.view.recording = recording
         self.video.update()
@@ -697,7 +701,7 @@ class MainWindow(QMainWindow):
             self.cry_detector.start()
         else:
             self.cry_detector.stop()
-            self.cry_level.setText("Nível de choro: —")
+            self.cry_level.setText(tr("Crying level: —"))
         self.motion_source.setEnabled(cfg.notify_motion)
         self.motion_sensitivity.setEnabled(cfg.notify_motion and cfg.motion_source == "local")
         self.local_motion.sensitivity = cfg.motion_sensitivity
@@ -717,7 +721,7 @@ class MainWindow(QMainWindow):
             self.motion_watcher.stop()
             self.motion_watcher = None
         if use_local:
-            self.motion_status.setText("Analisando o vídeo neste computador")
+            self.motion_status.setText(tr("Analyzing the video on this computer"))
         elif not use_camera:
             self.motion_status.setText("")
 
@@ -739,7 +743,7 @@ class MainWindow(QMainWindow):
             self.local_motion.process(self.stream.last_frame)
 
     def _on_cry_score(self, score: float):
-        self.cry_level.setText(f"Nível de choro: {score * 100:.0f}%")
+        self.cry_level.setText(tr("Crying level: {percent}%", percent=f"{score * 100:.0f}"))
 
     def _on_alert(self, kind: str):
         now = time.monotonic()
@@ -748,9 +752,9 @@ class MainWindow(QMainWindow):
                 return
             self._last_alert_at[kind] = now
         titles = {
-            "motion": ("Movimento detectado", "A câmera detectou movimento."),
-            "cry": ("Bebê chorando", "Choro de bebê detectado no áudio da câmera."),
-            "test": ("Teste de notificação", "As notificações do Tapo C200 estão funcionando."),
+            "motion": (tr("Motion detected"), tr("The camera detected motion.")),
+            "cry": (tr("Baby crying"), tr("Baby crying detected in the camera audio.")),
+            "test": (tr("Notification test"), tr("Tapo C200 notifications are working.")),
         }
         title, body = titles[kind]
         frame = self.stream.last_frame if self.stream else None
@@ -808,10 +812,23 @@ class MainWindow(QMainWindow):
             self.showFullScreen()
 
     def open_settings(self):
+        previous_language = i18n.resolve(self.cfg.language)
         dlg = SettingsDialog(self.cfg, self)
-        if dlg.exec() == QDialog.Accepted:
-            config_mod.save(self.cfg)
-            self.start_all()
+        if dlg.exec() != QDialog.Accepted:
+            return
+        config_mod.save(self.cfg)
+        if i18n.resolve(self.cfg.language) != previous_language:
+            # Translate the question itself into the newly chosen language.
+            i18n.set_language(self.cfg.language)
+            answer = QMessageBox.question(
+                self, tr("Restart required"),
+                tr("The new language will be applied after restarting the app. Restart now?"))
+            i18n.set_language(previous_language)
+            if answer == QMessageBox.Yes:
+                self.restart_requested = True
+                self.close()
+                return
+        self.start_all()
 
     @staticmethod
     def _restyle(w):
@@ -820,7 +837,7 @@ class MainWindow(QMainWindow):
 
 
 STYLE = """
-QMainWindow, #side { background: #15181d; }
+QMainWindow, QDialog, QMessageBox, #side { background: #15181d; }
 QWidget { color: #e6e9ef; font-size: 10pt; }
 QGroupBox { border: 1px solid #2a2f38; border-radius: 8px; margin-top: 10px; padding: 8px 8px 6px; }
 QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; color: #8a94a6; }
@@ -848,6 +865,24 @@ QTabBar::tab:selected { background: #2c323d; color: #e6e9ef; }
 """
 
 
+def _dark_palette() -> QPalette:
+    """Dark Fusion palette, so dialogs and popups match the main window."""
+    palette = QPalette()
+    colors = {
+        QPalette.Window: "#15181d", QPalette.WindowText: "#e6e9ef",
+        QPalette.Base: "#1c2027", QPalette.AlternateBase: "#232831",
+        QPalette.Text: "#e6e9ef", QPalette.Button: "#232831", QPalette.ButtonText: "#e6e9ef",
+        QPalette.ToolTipBase: "#232831", QPalette.ToolTipText: "#e6e9ef",
+        QPalette.Highlight: "#3b6fd8", QPalette.HighlightedText: "#ffffff",
+        QPalette.PlaceholderText: "#5b6372", QPalette.Link: "#6c9cff",
+    }
+    for role, color in colors.items():
+        palette.setColor(role, QColor(color))
+    for role in (QPalette.WindowText, QPalette.Text, QPalette.ButtonText):
+        palette.setColor(QPalette.Disabled, role, QColor("#5b6372"))
+    return palette
+
+
 def main():
     # On GNOME/Wayland native windows cannot stay "always on top"; under
     # XWayland (xcb) the PiP window floats as expected. TAPO_WAYLAND=1 disables this.
@@ -855,13 +890,20 @@ def main():
             and os.environ.get("TAPO_WAYLAND") != "1"):
         os.environ["QT_QPA_PLATFORM"] = "xcb"
     app = QApplication(sys.argv)
+    i18n.set_language(config_mod.load().language)
+    i18n.install_qt_translations(app)
     app.setApplicationName("Tapo C200")
     app.setDesktopFileName("tapo-c200")
     app.setStyle("Fusion")
+    app.setPalette(_dark_palette())
     app.setStyleSheet(STYLE)
-    w = MainWindow()
-    w.show()
-    sys.exit(app.exec())
+    window = MainWindow()
+    window.show()
+    exit_code = app.exec()
+    if window.restart_requested:
+        # Relaunch the same way we were started (applies the new language).
+        os.execv(sys.executable, [sys.executable, "-m", "tapo_c200"])
+    sys.exit(exit_code)
 
 
 if __name__ == "__main__":
