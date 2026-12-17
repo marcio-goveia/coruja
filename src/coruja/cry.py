@@ -75,12 +75,17 @@ class CryDetector(QObject):
     def start(self) -> None:
         if self._running:
             return
+        # Drop audio (and a stop marker) left from a previous run.
+        while not self._queue.empty():
+            self._queue.get_nowait()
         self._running = True
         self._thread = threading.Thread(target=self._run, name="cry-detector", daemon=True)
         self._thread.start()
 
     def stop(self) -> None:
         self._running = False
+        with contextlib.suppress(queue.Full):
+            self._queue.put_nowait(b"")  # wake the worker now instead of at its next timeout
         if self._thread:
             self._thread.join(timeout=3)
             self._thread = None
@@ -108,6 +113,8 @@ class CryDetector(QObject):
                 chunk = self._queue.get(timeout=0.5)
             except queue.Empty:
                 continue
+            if not chunk:  # stop()
+                break
             samples = np.frombuffer(chunk, np.int16).astype(np.float32) / 32768.0
             window = np.concatenate((window, samples))[-YAMNET_WINDOW:]
             new_samples += len(samples)

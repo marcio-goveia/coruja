@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Closing the app took about 3 seconds: ffmpeg was left blocked while shutting down and had
+  to be killed. It now closes in a fraction of a second.
+
 ### Removed
 
 - The Flathub manifest (`packaging/flatpak/`): Coruja will not be submitted to Flathub. The

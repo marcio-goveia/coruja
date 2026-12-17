@@ -286,13 +286,18 @@ class CameraStream(QObject):
         view = memoryview(buffer)
         count, t0 = 0, time.monotonic()
         got_any = False
-        while self._running:
+        # Read until ffmpeg closes stdout, even after stop(): on SIGTERM ffmpeg still writes
+        # the frames it has, and if nobody reads them it blocks on the full pipe until it is
+        # killed (closing the app took 3 s).
+        while True:
             filled = 0
             while filled < frame_bytes:
                 n = cast("io.RawIOBase", pipe).readinto(view[filled:])
                 if not n:
                     return got_any
                 filled += n
+            if not self._running:
+                continue  # stopping: drain, don't deliver
             if not got_any:
                 got_any = True
                 self.connected.emit(True)
@@ -309,7 +314,6 @@ class CameraStream(QObject):
             if elapsed >= 2:
                 self.fps = count / elapsed
                 count, t0 = 0, time.monotonic()
-        return got_any
 
     def _read_audio(self, receiver: LocalReceiver, ffmpeg_running: Callable[[], bool]) -> None:
         connection = receiver.accept(ffmpeg_running)

@@ -1,5 +1,6 @@
 """Baby-cry detection: vote filter and the YAMNet model on synthetic and real audio."""
 
+import time
 import wave
 from pathlib import Path
 
@@ -84,3 +85,26 @@ def test_detector_ignores_a_tone(qtbot):
 def test_detector_raises_an_alert_for_crying(qtbot):
     scores, detections = run_detector(qtbot, read_wav(BABY_CRY), windows=5)
     assert detections, scores
+
+
+def test_detector_stops_at_once_and_restarts(qtbot):
+    detector = CryDetector()
+    detector.start()
+    qtbot.wait(100)
+    started = time.monotonic()
+    detector.stop()
+    assert time.monotonic() - started < 0.2
+
+    # A second run still analyzes audio (the stop marker of the first run is gone).
+    scores: list[float] = []
+    detector.score.connect(scores.append)
+    detector.start()
+    try:
+        tone = (0.3 * np.sin(2 * np.pi * 440 * np.arange(AUDIO_RATE * 2) / AUDIO_RATE) * 32767).astype(
+            np.int16
+        )
+        for chunk in np.array_split(tone, len(tone) // 1600):
+            detector.feed(chunk.tobytes())
+        qtbot.waitUntil(lambda: len(scores) >= 2, timeout=10000)
+    finally:
+        detector.stop()

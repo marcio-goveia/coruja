@@ -1,7 +1,10 @@
 """The single-connection ffmpeg pipeline, fed from a local file instead of the camera."""
 
 import os
+import signal
 import subprocess
+import threading
+import time
 
 from coruja.stream import AUDIO_RATE, CameraStream
 
@@ -87,3 +90,50 @@ def test_local_receiver_gives_up_when_ffmpeg_exits():
     from coruja.stream import LocalReceiver
 
     assert LocalReceiver().accept(lambda: False) is None
+
+
+def test_stop_lets_ffmpeg_exit_by_itself(qtbot, test_video):
+    stream = CameraStream(str(test_video), realtime_input=True)
+    frames: list[object] = []
+    stream.frame_ready.connect(frames.append)
+    stream.start()
+    try:
+        qtbot.waitUntil(lambda: len(frames) >= 10, timeout=15000)
+    finally:
+        proc = stream._proc
+        started = time.monotonic()
+        stream.stop()
+        elapsed = time.monotonic() - started
+    assert proc is not None and proc.poll() is not None
+    assert elapsed < 1.5
+    if os.name != "nt":  # on Windows terminate() is already a hard kill
+        assert proc.returncode != -signal.SIGKILL
+
+
+def test_video_reader_drains_after_stop():
+    """ffmpeg flushes frames after SIGTERM; if nobody reads them it blocks on the full pipe
+    until it is killed (closing the app took 3 s). The reader must drain until EOF."""
+    stream = CameraStream("unused")
+    stream.width, stream.height = 320, 180
+    stream._size_known.set()
+    stream._running = False  # stop() was called
+    frame = bytes(320 * 180 * 3)
+    read_fd, write_fd = os.pipe()
+
+    def ffmpeg_flushing() -> None:
+        with os.fdopen(write_fd, "wb") as pipe:
+            for _ in range(5):  # far more than a pipe buffer holds
+                pipe.write(frame)
+
+    writer = threading.Thread(target=ffmpeg_flushing, daemon=True)
+    writer.start()
+    delivered: list[object] = []
+    stream.frame_ready.connect(delivered.append)
+    with os.fdopen(read_fd, "rb", buffering=0) as pipe:
+        reader = threading.Thread(target=stream._read_video, args=(pipe,), daemon=True)
+        reader.start()
+        writer.join(timeout=5)
+        reader.join(timeout=5)
+        assert not writer.is_alive(), "ffmpeg would be stuck writing"
+        assert not reader.is_alive()
+    assert delivered == []  # nothing is shown after stop()
