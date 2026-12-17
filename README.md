@@ -1,9 +1,10 @@
-# Tapo C200 Control (Linux)
+# Tapo C200 Control
 
 *[Leia em português](#português)*
 
-Desktop app (PySide6) to view and control a TP-Link Tapo C200 camera over the local network.
-The interface is available in English, Spanish and Brazilian Portuguese.
+Desktop app (PySide6) to view and control a TP-Link Tapo C200 camera over the local network,
+for **Linux, Windows and macOS**. The interface is available in English, Spanish and
+Brazilian Portuguese.
 
 ## Features
 
@@ -16,9 +17,10 @@ The interface is available in English, Spanish and Brazilian Portuguese.
 - Desktop notifications, each one can be turned on or off:
   - **Motion**: video analysis on this computer (default) or the camera's own ONVIF events
   - **Baby crying**: on-device AI (YAMNet) on the camera audio; nothing is sent to the cloud
+    (not available on Intel Macs)
   - sensitivity, alert sound, minimum interval between alerts and event history
-- Snapshots (`~/Pictures/Tapo`) and recordings without re-encoding (`~/Videos/Tapo`);
-  localized folders such as `~/Imagens` and `~/Vídeos` are used when they exist
+- Snapshots (`Pictures/Tapo`) and recordings without re-encoding (`Videos/Tapo`, `Movies/Tapo`
+  on macOS) in your user folders, whatever their name in your language
 - Motor calibration and camera reboot
 - Interface language: English, Español, Português (Brasil) or the system default (⚙ Settings)
 - System tray icon with quick actions (show/hide, PiP, sound, alerts, photo, recording, quit);
@@ -26,38 +28,74 @@ The interface is available in English, Spanish and Brazilian Portuguese.
 
 ## Installation
 
-Download a package from the [Releases](https://github.com/marcio-goveia/tapo-c200/releases)
-page. All of them are self-contained (Python, Qt and a minimal ffmpeg included) and run on
-x86_64 distributions with glibc 2.39 or newer (Ubuntu 24.04+ / Zorin OS 18, Debian 13+,
-Fedora 40+…). The Flatpak runs on any distribution.
+Download the package for your system from the
+[Releases](https://github.com/marcio-goveia/tapo-c200/releases) page. All of them are
+self-contained: Python, Qt and a minimal ffmpeg are included.
 
-| Package | How to install |
-|---|---|
-| `.deb` (Ubuntu, Zorin, Mint, Debian) | `sudo apt install ./tapo-c200_1.0.0_amd64.deb` |
-| AppImage | `chmod +x Tapo_C200-1.0.0-x86_64.AppImage` and run it |
-| Flatpak | `flatpak install --user ./tapo-c200-1.0.0-x86_64.flatpak` (pulls the Freedesktop runtime from Flathub) |
-| `.tar.gz` | extract, then run `./app/tapo-c200`, or `./install.sh` to add it to the menu (no root) |
+| System | Package | How to install |
+|---|---|---|
+| Windows 10/11 (x64) | `tapo-c200-<version>-windows-x64-setup.exe` | run it; installs for your user only, no administrator rights needed |
+| Windows, portable | `tapo-c200-<version>-windows-x64-portable.zip` | extract and run `tapo-c200\tapo-c200.exe` |
+| macOS 14+, Apple Silicon | `tapo-c200-<version>-macos-arm64.dmg` | open it and drag **Tapo C200** to Applications |
+| macOS 14+, Intel | `tapo-c200-<version>-macos-x86_64.dmg` | same; crying alerts are not available on Intel Macs |
+| Ubuntu, Zorin OS, Mint, Debian | `tapo-c200_<version>_amd64.deb` | `sudo apt install ./tapo-c200_<version>_amd64.deb` |
+| Linux | `Tapo_C200-<version>-x86_64.AppImage` | `chmod +x` the file and run it |
+| Linux | `tapo-c200-<version>-x86_64.flatpak` | `flatpak install --user ./tapo-c200-<version>-x86_64.flatpak` (pulls the Freedesktop runtime from Flathub) |
+| Linux | `tapo-c200-<version>-x86_64.tar.gz` | extract, then run `./app/tapo-c200`, or `./install.sh` to add it to the menu (no root) |
 
-The Flatpak keeps its settings in `~/.var/app/io.github.marcio_goveia.TapoC200/`, apart from
-the other packages (`~/.config/tapo-c200/`).
+The Linux `.deb`, AppImage and `.tar.gz` need an x86_64 distribution with glibc 2.39 or newer
+(Ubuntu 24.04+ / Zorin OS 18, Debian 13+, Fedora 40+…); the Flatpak runs on any distribution.
+
+### First start on Windows and macOS (unsigned app)
+
+The Windows and macOS packages are not signed with a paid developer certificate yet, so the
+system warns about them the first time. Check the download against `SHA256SUMS` from the
+release page if you want to be sure it is the published file.
+
+- **Windows (SmartScreen):** if "Windows protected your PC" appears, click **More info**, then
+  **Run anyway**. This is needed only once, for the installer. To check the file first:
+  `Get-FileHash .\tapo-c200-<version>-windows-x64-setup.exe` in PowerShell.
+- **macOS (Gatekeeper):** after dragging the app to Applications, open it once; macOS says it
+  cannot verify the developer. Then open **System Settings › Privacy & Security**, scroll to
+  the message about "Tapo C200" and click **Open Anyway** (then **Open**). On macOS 14 you can
+  instead right-click (Control-click) the app in Applications and choose **Open**. Or, in
+  Terminal: `xattr -dr com.apple.quarantine "/Applications/Tapo C200.app"`.
+  On macOS 15 and newer the app also asks for permission to **find devices on your local
+  network**: allow it, or it cannot reach the camera (you can change it later in
+  System Settings › Privacy & Security › Local Network).
+
+### Where settings are kept
+
+| System | Settings | Cache, log |
+|---|---|---|
+| Linux | `~/.config/tapo-c200/` | `~/.cache/tapo-c200/`, `~/.local/state/tapo-c200/` |
+| Linux, Flatpak | `~/.var/app/io.github.marcio_goveia.TapoC200/` | same folder |
+| Windows | `%LOCALAPPDATA%\tapo-c200\` | same folder |
+| macOS | `~/Library/Application Support/tapo-c200/` | `~/Library/Caches/tapo-c200/`, `…/Application Support/tapo-c200/logs/` |
 
 ## Running from source
 
-Requirements: Python 3.10+, `ffmpeg` and `notify-send` (libnotify).
+Requirements: Python 3.10+ and `ffmpeg` on the `PATH` (on Linux also `notify-send`, from
+libnotify, for notifications with the event photo).
 [`uv`](https://docs.astral.sh/uv/) is recommended; without it `run.sh` uses `python3 -m venv` + `pip`.
 
-    ./run.sh               # runs the app (sets up the environment on first run)
-    ./run.sh --debug       # verbose log, also written to ~/.local/state/tapo-c200/
-    ./install.sh           # adds "Tapo C200" to the applications menu
+    ./run.sh               # Linux/macOS: runs the app (sets up the environment on first run)
+    ./run.sh --debug       # verbose log, also written to the log folder (see above)
+    ./install.sh           # Linux: adds "Tapo C200" to the applications menu
+    uv run tapo-c200       # any system, Windows included
+
+`TAPO_FFMPEG=/path/to/ffmpeg` uses a specific ffmpeg; `TAPO_DATA_DIR=<folder>` keeps
+settings, cache and log in that folder (portable use, tests).
 
 ## Development
 
 The project uses `uv` (dependencies pinned in `uv.lock`), [ruff](https://docs.astral.sh/ruff/)
 for linting and formatting, [mypy](https://mypy-lang.org/) for types and pytest
-(with pytest-qt) for tests. CI runs all of them on every push.
+(with pytest-qt) for tests. CI runs the checks on every push and the tests on Linux,
+Windows, macOS (Apple Silicon) and macOS (Intel).
 
     uv sync                     # create .venv with the app and the dev tools
-    uv run pytest               # tests (Qt runs offscreen; stream tests need ffmpeg)
+    uv run pytest               # tests (Qt runs offscreen; ffmpeg comes from the PATH or imageio-ffmpeg)
     uv run ruff check .         # lint
     uv run ruff format .        # format
     uv run mypy                 # type check
@@ -67,29 +105,38 @@ Code layout (`src/tapo_c200/`):
 | Module | Role |
 |---|---|
 | `app.py` | entry point: command line, logging, Qt setup |
-| `stream.py` | the single ffmpeg connection: video frames, audio, recording feed |
+| `stream.py` | the single ffmpeg connection: video frames (stdout), audio and recording feed (loopback TCP) |
 | `camera.py` | pan/tilt and settings through the local Tapo API (pytapo), on a worker thread |
 | `alerts.py` | turns detections into notifications (cooldown, snapshots) |
 | `motion.py`, `cry.py`, `onvif.py` | motion on the video, crying in the audio, camera motion events |
-| `audio.py`, `notifications.py`, `imaging.py` | playback, desktop notifications, image helpers |
-| `config.py`, `i18n.py`, `resources.py` | settings and keyring, translations, data files |
+| `audio.py`, `notifications.py`, `imaging.py` | playback, notifications (notify-send or Qt), image helpers |
+| `config.py`, `i18n.py`, `resources.py` | settings and keyring, translations, data files and per-system folders |
 | `ui/` | main window, tabs, settings dialog, PiP window, tray icon, theme |
 
 ## Releasing
 
 1. Update `__version__` in `src/tapo_c200/__init__.py`, the `<releases>` entry in
    `packaging/io.github.marcio_goveia.TapoC200.metainfo.xml` and `CHANGELOG.md`.
-2. Push a tag `vX.Y.Z`: the release workflow builds and tests every package on
-   Ubuntu 24.04 and publishes them on the Releases page.
+2. Optionally run the **Release** workflow by hand (Actions › Release › Run workflow): it
+   builds and self-tests every package without publishing anything.
+3. Push a tag `vX.Y.Z`: the release workflow builds the Linux packages on Ubuntu 24.04, the
+   Windows installer and `.zip` on Windows, and a `.dmg` on Apple Silicon and on Intel macOS.
+   Every package runs `--self-test` (the Windows installer and the `.dmg` are also installed or
+   mounted and tested), then all of them are published on the Releases page.
 
 To build locally:
 
-    packaging/build.sh            # all formats, written to dist/
+    packaging/build.sh            # Linux, all formats, written to dist/
     packaging/build.sh deb tar    # only some: bundle, tar, deb, appimage, flatpak
+    packaging/build-macos.sh      # on a Mac: .dmg for its architecture
+    packaging/build-ffmpeg.sh windows   # on Linux: ffmpeg.exe, cross-compiled
+    packaging/build-windows.sh    # on Windows (Git Bash, Inno Setup 6): installer and .zip
 
-This needs a C compiler, `dpkg-deb`, `fakeroot` and `flatpak` with
-`org.freedesktop.Platform//26.08`. `packaging/build-ffmpeg.sh` downloads and compiles a
-minimal LGPL ffmpeg (about a minute). Every bundle runs `--self-test` while building.
+`packaging/build-ffmpeg.sh` downloads and compiles a minimal LGPL ffmpeg (about a minute).
+The Linux build needs a C compiler, `dpkg-deb`, `fakeroot` and `flatpak` with
+`org.freedesktop.Platform//26.08`; the macOS build needs the Xcode command line tools; the
+Windows ffmpeg is built with [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), which the
+script downloads.
 
 ## Credentials
 
@@ -99,12 +146,12 @@ minimal LGPL ffmpeg (about a minute). Every bundle runs `--self-test` while buil
 | **Tapo account** password | Your TP-Link login password | Control (motor, settings), logs in as `admin` |
 
 Recent firmware requires enabling **Me › Tapo Lab › Third-Party Compatibility** in the Tapo app.
-Passwords are stored in the system keyring (GNOME Keyring); everything else goes to
-`~/.config/tapo-c200/config.json`.
+Passwords are stored in the system keyring (GNOME Keyring/KWallet, Windows Credential Manager,
+macOS Keychain); everything else goes to `config.json` in the settings folder (see above).
 
 Too many failed login attempts make the camera block local access for about 30 minutes.
 
-## Wayland
+## Wayland (Linux)
 
 On GNOME/Wayland the app runs through XWayland so the PiP window can stay on top.
 To force native Wayland (PiP will not stay on top): `TAPO_WAYLAND=1 ./run.sh`.
@@ -112,10 +159,17 @@ To force native Wayland (PiP will not stay on top): `TAPO_WAYLAND=1 ./run.sh`.
 ## Technical notes
 
 The C200 accepts only one RTSP session per stream, so the app opens a **single** ffmpeg
-connection that provides the video, the audio (16 kHz) and an MPEG-TS feed used for recording.
+connection that provides the video (on its standard output), the audio (16 kHz) and an
+MPEG-TS feed used for recording. The last two reach the app over loopback TCP connections
+(127.0.0.1, a random port, one connection each), which work the same on every system.
 
 The camera does not publish baby-cry events on the local network (only to the Tapo cloud/app),
-so detection runs locally with the YAMNet model (`src/tapo_c200/data/models/yamnet.tflite`).
+so detection runs locally with the YAMNet model (`src/tapo_c200/data/models/yamnet.tflite`)
+and Google's LiteRT runtime. LiteRT has no build for Intel Macs, so the option is disabled there.
+
+Notifications: on Linux the app uses `notify-send` when it is installed (it shows the event
+photo and marks crying alerts as urgent); otherwise, and on Windows and macOS, it uses Qt's
+system tray notifications (Windows notifications, macOS Notification Center).
 
 ## License
 
@@ -126,33 +180,67 @@ YAMNet, distributed under the Apache 2.0 License.
 
 ## Português
 
-App desktop (PySide6) para monitorar e controlar a câmera TP-Link Tapo C200 pela rede local.
-A interface está disponível em inglês, espanhol e português do Brasil (⚙ Configurar › Idioma).
+App desktop (PySide6) para monitorar e controlar a câmera TP-Link Tapo C200 pela rede local,
+para **Linux, Windows e macOS**. A interface está disponível em inglês, espanhol e português
+do Brasil (⚙ Configurar › Idioma).
 
 **Recursos:** vídeo ao vivo (HD/SD) com tela cheia; movimento da câmera pelo direcional,
 teclado ou clicando no vídeo; posições salvas; privacidade, LED, detecção de movimento,
 rastreamento automático e visão noturna; janela PiP sempre no topo; áudio ao vivo; fotos e
 gravação; notificações de **movimento** e de **bebê chorando** (IA local, nada vai para a
-nuvem), cada uma pode ser ligada ou desligada; ícone na bandeja do sistema com ações rápidas,
+nuvem; indisponível em Macs Intel), cada uma pode ser ligada ou desligada; ícone na bandeja do sistema com ações rápidas,
 que pode continuar rodando ao fechar a janela (as duas opções podem ser desligadas em
 ⚙ Configurar).
 
-**Instalação:** baixe um pacote na página de
+**Instalação:** baixe o pacote do seu sistema na página de
 [Releases](https://github.com/marcio-goveia/tapo-c200/releases). Todos já trazem Python, Qt e
-um ffmpeg mínimo, e rodam em distribuições x86_64 com glibc 2.39 ou mais nova (Ubuntu 24.04+ /
-Zorin OS 18, Debian 13+, Fedora 40+…); o Flatpak roda em qualquer distribuição.
+um ffmpeg mínimo.
 
-- `.deb`: `sudo apt install ./tapo-c200_1.0.0_amd64.deb`
-- AppImage: `chmod +x Tapo_C200-1.0.0-x86_64.AppImage` e execute
-- Flatpak: `flatpak install --user ./tapo-c200-1.0.0-x86_64.flatpak`
-- `.tar.gz`: extraia e rode `./app/tapo-c200`, ou `./install.sh` para criar o atalho no menu
+- **Windows 10/11 (x64):** `tapo-c200-<versão>-windows-x64-setup.exe` (instala só para o seu
+  usuário, sem pedir administrador) ou o `.zip` portátil (extraia e rode
+  `tapo-c200\tapo-c200.exe`).
+- **macOS 14+:** `tapo-c200-<versão>-macos-arm64.dmg` (Apple Silicon) ou `…-macos-x86_64.dmg`
+  (Intel); abra e arraste o **Tapo C200** para Aplicativos.
+- **Linux** (x86_64, glibc 2.39+: Ubuntu 24.04+ / Zorin OS 18, Debian 13+, Fedora 40+…; o
+  Flatpak roda em qualquer distribuição):
+  - `.deb`: `sudo apt install ./tapo-c200_<versão>_amd64.deb`
+  - AppImage: `chmod +x Tapo_C200-<versão>-x86_64.AppImage` e execute
+  - Flatpak: `flatpak install --user ./tapo-c200-<versão>-x86_64.flatpak`
+  - `.tar.gz`: extraia e rode `./app/tapo-c200`, ou `./install.sh` para criar o atalho no menu
 
-**Rodar a partir do código** (requer Python 3.10+, `ffmpeg` e `notify-send`):
+**Primeira execução no Windows e no macOS (app sem assinatura):** os pacotes ainda não são
+assinados com certificado de desenvolvedor, então o sistema avisa na primeira vez. Se quiser,
+confira o arquivo com o `SHA256SUMS` da página da release.
 
-    ./run.sh          # executa (cria o .venv na 1ª vez)
-    ./install.sh      # adiciona "Tapo C200" ao menu de aplicativos
+- **Windows (SmartScreen):** se aparecer "O Windows protegeu o computador", clique em
+  **Mais informações** e depois em **Executar assim mesmo**. Só é preciso uma vez, no
+  instalador.
+- **macOS (Gatekeeper):** depois de arrastar o app para Aplicativos, abra-o uma vez; o macOS
+  diz que não pode verificar o desenvolvedor. Vá em **Ajustes do Sistema › Privacidade e
+  Segurança**, role até a mensagem sobre o "Tapo C200" e clique em **Abrir Mesmo Assim**
+  (depois **Abrir**). No macOS 14 também dá para clicar com o botão direito (Control-clique)
+  no app em Aplicativos e escolher **Abrir**. Ou, no Terminal:
+  `xattr -dr com.apple.quarantine "/Applications/Tapo C200.app"`.
+  No macOS 15 ou mais novo o app também pede permissão para **encontrar dispositivos na rede
+  local**: permita, senão ele não alcança a câmera (dá para mudar depois em Ajustes do Sistema
+  › Privacidade e Segurança › Rede Local).
 
-**Desenvolvimento e pacotes:** `uv sync`, `uv run pytest` e `packaging/build.sh`; detalhes nas seções *Development* e *Releasing*, em inglês.
+**Onde ficam as configurações:** Linux `~/.config/tapo-c200/` (Flatpak:
+`~/.var/app/io.github.marcio_goveia.TapoC200/`), Windows `%LOCALAPPDATA%\tapo-c200\`, macOS
+`~/Library/Application Support/tapo-c200/`. As senhas ficam no chaveiro do sistema
+(GNOME Keyring/KWallet, Gerenciador de Credenciais do Windows, Chaves do macOS).
+
+**Rodar a partir do código** (requer Python 3.10+ e `ffmpeg` no `PATH`; no Linux também o
+`notify-send`, para notificações com a foto do evento):
+
+    ./run.sh               # Linux/macOS: executa (cria o .venv na 1ª vez)
+    ./install.sh           # Linux: adiciona "Tapo C200" ao menu de aplicativos
+    uv run tapo-c200       # qualquer sistema, inclusive Windows
+
+**Desenvolvimento e pacotes:** `uv sync`, `uv run pytest`, `packaging/build.sh` (Linux),
+`packaging/build-macos.sh` e `packaging/build-windows.sh`; os testes rodam no CI em Linux,
+Windows e macOS, e cada tag `vX.Y.Z` gera e testa todos os pacotes. Detalhes nas seções
+*Development* e *Releasing*, em inglês.
 
 **Credenciais:**
 
@@ -163,7 +251,7 @@ Zorin OS 18, Debian 13+, Fedora 40+…); o Flatpak roda em qualquer distribuiç�
 - Em firmwares recentes, ative **Eu › Tapo Lab › Compatibilidade com terceiros** no app Tapo.
 - Muitas tentativas de login erradas bloqueiam o acesso local por cerca de 30 minutos.
 
-**Wayland:** o app roda via XWayland para o PiP ficar sempre no topo. Para usar Wayland
+**Wayland (Linux):** o app roda via XWayland para o PiP ficar sempre no topo. Para usar Wayland
 nativo (sem "sempre no topo"): `TAPO_WAYLAND=1 ./run.sh`.
 
 **Licença:** código sob a [licença MIT](LICENSE); o modelo YAMNet é do Google, sob a licença
