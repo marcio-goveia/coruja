@@ -55,11 +55,24 @@ def fresh_fake():
 
 
 @pytest.fixture
-def camera(qtbot):
-    controller = CameraController(tapo_factory=FakeTapo)
-    controller.configure(Config(host="h", rtsp_user="cam", rtsp_password="p", cloud_password="c"))
-    yield controller
-    controller.shutdown()
+def make_controller():
+    """Controllers whose worker thread is finished before the Qt object goes away."""
+    controllers: list[CameraController] = []
+
+    def make(cfg: Config) -> CameraController:
+        controller = CameraController(tapo_factory=FakeTapo)
+        controller.configure(cfg)
+        controllers.append(controller)
+        return controller
+
+    yield make
+    for controller in controllers:
+        controller.shutdown(wait=True)
+
+
+@pytest.fixture
+def camera(make_controller):
+    return make_controller(Config(host="h", rtsp_user="cam", rtsp_password="p", cloud_password="c"))
 
 
 def test_connects_with_the_cloud_password(qtbot, camera):
@@ -84,13 +97,11 @@ def test_reports_refused_login(qtbot, camera):
     assert "Third-Party Compatibility" in signal.args[1]
 
 
-def test_move_applies_inversion(qtbot):
-    controller = CameraController(tapo_factory=FakeTapo)
-    controller.configure(Config(host="h", cloud_password="c", invert_pan=True))
+def test_move_applies_inversion(qtbot, make_controller):
+    controller = make_controller(Config(host="h", cloud_password="c", invert_pan=True))
     with qtbot.waitSignal(controller.result):
         controller.move(10.4, -5)
     assert FakeTapo.instances[-1].moves == [(-10, -5)]
-    controller.shutdown()
 
 
 def test_moves_are_dropped_while_one_is_queued(qtbot, camera):
@@ -128,13 +139,21 @@ def test_state_marks_unsupported_features(qtbot, camera):
     }
 
 
-def test_action_errors_are_reported_with_their_tag(qtbot):
-    controller = CameraController(tapo_factory=FakeTapo)
-    controller.configure(Config())  # no host
+def test_action_errors_are_reported_with_their_tag(qtbot, make_controller):
+    controller = make_controller(Config())  # no host
     with qtbot.waitSignal(controller.error) as signal:
         controller.reboot()
     assert signal.args == ["reboot", "Camera not configured"]
+
+
+def test_nothing_is_emitted_after_shutdown(qtbot, make_controller):
+    controller = make_controller(Config(host="h", cloud_password="c"))
+    emitted: list[object] = []
+    controller.result.connect(emitted.append)
     controller.shutdown()
+    controller.load_state()  # ignored: no error, no signal
+    qtbot.wait(200)
+    assert emitted == []
 
 
 @pytest.mark.parametrize(

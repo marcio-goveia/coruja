@@ -42,14 +42,29 @@ class CameraController(QObject):
         self._cfg: Config | None = None
         self._move_pending = False
         self._tapo_factory = tapo_factory
+        self._closed = False
 
     # ---------- infrastructure
     def configure(self, cfg: Config) -> None:
         self._cfg = cfg
         self._tapo = None
 
-    def shutdown(self) -> None:
-        self._pool.shutdown(wait=False, cancel_futures=True)
+    def shutdown(self, wait: bool = False) -> None:
+        """Stop the worker. Queued actions are dropped and nothing is emitted afterwards
+        (a camera call still running finishes silently)."""
+        self._closed = True
+        self._pool.shutdown(wait=wait, cancel_futures=True)
+
+    def _run(self, job: Callable[[], None]) -> Future[None]:
+        if self._closed:  # e.g. a key repeat arriving while the window closes
+            cancelled: Future[None] = Future()
+            cancelled.cancel()
+            return cancelled
+        return self._pool.submit(job)
+
+    def _emit(self, signal: Any, *args: object) -> None:
+        if not self._closed:
+            signal.emit(*args)
 
     def _create(self, host: str, user: str, password: str, cloud_password: str) -> Tapo:
         if self._tapo_factory:
@@ -99,12 +114,12 @@ class CameraController(QObject):
                     log.info("Camera session expired; logging in again")
                     self._tapo = None
                     out = fn(self._ensure())
-                self.result.emit(tag, out)
+                self._emit(self.result, tag, out)
             except Exception as exc:
                 log.warning("Camera action %s failed", tag, exc_info=True)
-                self.error.emit(tag, friendly_error(exc))
+                self._emit(self.error, tag, friendly_error(exc))
 
-        return self._pool.submit(job)
+        return self._run(job)
 
     # ---------- connection and state
     def open_session(self) -> None:
@@ -116,12 +131,12 @@ class CameraController(QObject):
                 info = self._ensure().getBasicInfo().get("device_info", {}).get("basic_info", {})
                 model = f"{info.get('device_model', 'Tapo')} · fw {info.get('sw_version', '?')}"
                 log.info("Connected to %s", model)
-                self.connected.emit(True, model)
+                self._emit(self.connected, True, model)
             except Exception as exc:
                 log.warning("Camera control unavailable: %s", exc)
-                self.connected.emit(False, friendly_error(exc))
+                self._emit(self.connected, False, friendly_error(exc))
 
-        self._pool.submit(job)
+        self._run(job)
 
     def load_state(self) -> None:
         """Emit ("state", {privacy, led, motion, autotrack, daynight, presets}); None = unsupported."""
