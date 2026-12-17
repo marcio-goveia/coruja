@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local data (config with credentials lives in ~/.config/tapo-c200, never here)
+*.ts
+*.mp4
+*.jpg
+.env
