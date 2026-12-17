@@ -36,10 +36,29 @@ build_bundle() {
     cp "$BUILD/ffmpeg/COPYING.LGPLv2.1" "$BUNDLE/licenses/ffmpeg-COPYING.LGPLv2.1"
     cp "$HERE/THIRD-PARTY.md" "$BUNDLE/licenses/THIRD-PARTY.md"
     fix_permissions "$BUNDLE"
+    check_bundle_libraries
 
     log "Self-test"
     (cd "$BUNDLE" && env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 ./tapo-c200 --self-test 2>&1 \
         | grep -v XNNPACK)
+}
+
+# Libraries the bundle may take from the user's system: glibc and what every Linux desktop
+# has (the .deb declares them in deb/control). Anything else must be inside the bundle.
+SYSTEM_LIBRARIES_RE='^(ld-linux-x86-64|libc|libm|libdl|libpthread|librt|libresolv|libutil|libstdc\+\+|libgcc_s|libglib-2\.0|libgio-2\.0|libgobject-2\.0|libgthread-2\.0|libgmodule-2\.0|libdbus-1|libfontconfig|libfreetype|libexpat|libX11|libX11-xcb|libxcb|libwayland-(client|cursor|egl)|libEGL|libGL|libgbm|libdrm|libpulse|libz|libzstd|liblzma|libbz2|libbrotli(common|dec)|libreadline)\.so'
+
+check_bundle_libraries() {
+    log "Checking that the bundle is complete"
+    local needed have missing
+    needed="$(find "$BUNDLE" -type f \( -name '*.so*' -o -perm -u+x \) -exec objdump -p {} + 2>/dev/null \
+        | awk '/NEEDED/ {print $2}' | sort -u)"
+    have="$(find "$BUNDLE" -name '*.so*' -printf '%f\n' | sort -u)"
+    missing="$(comm -23 <(echo "$needed") <(echo "$have") | grep -Ev "$SYSTEM_LIBRARIES_RE" || true)"
+    if [ -n "$missing" ]; then
+        echo "Libraries neither bundled nor provided by every system (install them on the build machine):" >&2
+        echo "$missing" >&2
+        exit 1
+    fi
 }
 
 # Packages must not depend on the builder's umask: 755 for dirs/executables, 644 for the rest.
