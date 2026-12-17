@@ -162,7 +162,15 @@ class CameraController(QObject):
             x = -x
         if self._cfg.invert_tilt:
             y = -y
-        future = self.submit("move", lambda tapo: tapo.moveMotor(round(x), round(y)))
+
+        def move_motor(tapo: Tapo) -> Any:
+            try:
+                return tapo.moveMotor(round(x), round(y))
+            finally:
+                self._move_pending = False  # before the result is emitted
+
+        future = self.submit("move", move_motor)
+        # Also when the job never runs (cancelled at shutdown).
         future.add_done_callback(lambda _future: setattr(self, "_move_pending", False))
 
     def set_switch(self, key: str, enabled: bool) -> None:

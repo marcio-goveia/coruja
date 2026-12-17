@@ -1,5 +1,6 @@
 """CameraController against a fake pytapo session."""
 
+import threading
 from typing import ClassVar
 
 import pytest
@@ -18,12 +19,15 @@ class FakeTapo:
         self.user = user
         self.moves: list[tuple[int, int]] = []
         self.expire_next_call = False
+        self.motor_free = threading.Event()  # cleared = the next move blocks until set
+        self.motor_free.set()
         FakeTapo.instances.append(self)
 
     def getBasicInfo(self):
         return {"device_info": {"basic_info": {"device_model": "C200", "sw_version": "1.5.7"}}}
 
     def moveMotor(self, x, y):
+        self.motor_free.wait(timeout=5)
         if self.expire_next_call:
             self.expire_next_call = False
             raise Exception("Error -40401: stok expired")
@@ -105,13 +109,18 @@ def test_move_applies_inversion(qtbot, make_controller):
 
 
 def test_moves_are_dropped_while_one_is_queued(qtbot, camera):
+    with qtbot.waitSignal(camera.connected):
+        camera.open_session()
+    tapo = FakeTapo.instances[-1]
+    tapo.motor_free.clear()  # hold the motor so the first move is still running
     with qtbot.waitSignal(camera.result):
         camera.move(5, 0)
-        camera.move(5, 0)  # dropped
+        camera.move(5, 0)  # dropped: a move is still pending
+        tapo.motor_free.set()
     qtbot.waitUntil(lambda: not camera._move_pending)
     with qtbot.waitSignal(camera.result):
         camera.move(0, 5)
-    assert FakeTapo.instances[-1].moves == [(5, 0), (0, 5)]
+    assert tapo.moves == [(5, 0), (0, 5)]
 
 
 def test_logs_in_again_when_the_session_expires(qtbot, camera):
