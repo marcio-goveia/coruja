@@ -11,6 +11,7 @@ import threading
 import time
 from pathlib import Path
 
+import numpy as np
 import requests
 from PySide6.QtCore import QObject, Signal
 
@@ -158,33 +159,56 @@ def _xml_escape(text: str) -> str:
 
 
 class Notifier:
-    """Desktop notifications via notify-send (libnotify), with optional sound."""
+    """Desktop notifications (notify-send, or gdbus as a fallback) and alert sounds."""
 
-    def __init__(self):
+    SOUNDS_DIR = Path(__file__).resolve().parent / "sounds"
+
+    def __init__(self, app_icon: str = "camera-web"):
+        self.app_icon = app_icon
         self.has_notify_send = shutil.which("notify-send") is not None
-        self.has_sound_player = shutil.which("canberra-gtk-play") is not None
+        self.has_gdbus = shutil.which("gdbus") is not None
+        self._sounds = {}
 
     def notify(self, title: str, body: str, image_path: str | None = None,
                urgent=False, play_sound=True):
+        icon = image_path or self.app_icon
         if self.has_notify_send:
             cmd = ["notify-send", "-a", "Tapo C200", "-u", "critical" if urgent else "normal",
-                   "-i", image_path or "camera-web", title, body]
+                   "-i", icon, title, body]
             subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if play_sound and self.has_sound_player:
-            sound = "alarm-clock-elapsed" if urgent else "message-new-instant"
-            subprocess.Popen(["canberra-gtk-play", "-i", sound],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif self.has_gdbus:
+            hints = f"{{'urgency': <byte {2 if urgent else 1}>}}"
+            cmd = ["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications",
+                   "--object-path", "/org/freedesktop/Notifications",
+                   "--method", "org.freedesktop.Notifications.Notify",
+                   "Tapo C200", "0", icon, title, body, "[]", hints, "-1"]
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if play_sound:
+            self.play("alert.wav" if urgent else "chime.wav")
+
+    def play(self, name: str):
+        """Play a bundled sound through Qt (no external player needed)."""
+        from PySide6.QtCore import QUrl
+        from PySide6.QtMultimedia import QSoundEffect
+
+        effect = self._sounds.get(name)
+        if effect is None:
+            effect = QSoundEffect()
+            effect.setSource(QUrl.fromLocalFile(str(self.SOUNDS_DIR / name)))
+            effect.setVolume(0.8)
+            self._sounds[name] = effect
+        effect.play()
 
 
 def save_event_snapshot(frame, kind: str) -> str | None:
     """Save the current frame for the notification icon; keep the cache small."""
     if frame is None:
         return None
-    import cv2
+    from .imaging import save_jpeg
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     path = CACHE_DIR / time.strftime(f"{kind}_%Y%m%d_%H%M%S.jpg")
-    cv2.imwrite(str(path), frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    save_jpeg(frame, str(path), 85)
     old = sorted(CACHE_DIR.glob("*.jpg"))[:-MAX_CACHED_SNAPSHOTS]
     for stale in old:
         stale.unlink(missing_ok=True)
@@ -220,17 +244,16 @@ class LocalMotionDetector(QObject):
         self.reset()
 
     def process(self, frame):
-        import cv2
+        from .imaging import downscale_gray
 
         if frame is None:
             return
-        small = cv2.resize(frame, LOCAL_MOTION_SIZE, interpolation=cv2.INTER_AREA)
-        gray = cv2.GaussianBlur(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), (5, 5), 0).astype("float32")
+        gray = downscale_gray(frame, LOCAL_MOTION_SIZE)
         if self._background is None:
             self._background = gray
             return
-        diff = cv2.absdiff(gray, self._background)
-        cv2.accumulateWeighted(gray, self._background, 0.15)
+        diff = np.abs(gray - self._background)
+        self._background += 0.15 * (gray - self._background)  # running average
         changed = float((diff > 25).mean())
 
         if changed > LOCAL_MOTION_GLOBAL_CHANGE:

@@ -1,0 +1,15 @@
+Package: tapo-c200
+Version: @VERSION@
+Section: video
+Priority: optional
+Architecture: amd64
+Installed-Size: @SIZE@
+Maintainer: Marcio Goveia <marcio-goveia@users.noreply.github.com>
+Depends: libc6 (>= 2.39), libstdc++6, libglib2.0-0t64 | libglib2.0-0, libdbus-1-3, libfontconfig1, libfreetype6, libx11-6, libx11-xcb1, libxcb1, libegl1, libgl1, libpulse0, zlib1g
+Recommends: libnotify-bin, gnome-shell-extension-appindicator
+Homepage: https://github.com/marcio-goveia/tapo-c200
+Description: View and control a TP-Link Tapo C200 camera
+ Desktop app to watch and control a TP-Link Tapo C200 camera on the local
+ network: live video and audio, pan/tilt, saved positions, Picture-in-Picture,
+ snapshots and recordings, and motion / baby-crying notifications analyzed on
+ this computer. Interface in English, Spanish and Brazilian Portuguese.

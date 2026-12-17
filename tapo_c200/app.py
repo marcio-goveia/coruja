@@ -5,7 +5,7 @@ import sys
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, Qt, QTimer
+from PySide6.QtCore import QByteArray, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QAction, QColor, QIcon, QKeySequence, QPalette
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QSlider, QSpinBox, QStatusBar, QTabWidget, QVBoxLayout, QWidget,
 )
 
+from . import APP_ID, APP_NAME, __version__
 from . import config as config_mod
 from . import i18n
 from .i18n import tr
@@ -131,7 +132,7 @@ class MainWindow(QMainWindow):
         self.cfg = config_mod.load()
         self.stream: CameraStream | None = None
         self.motion_watcher: MotionWatcher | None = None
-        self.notifier = Notifier()
+        self.notifier = Notifier(app_icon=APP_ID)
         self._last_alert_at = {"motion": 0.0, "cry": 0.0}
         self.audio_player = AudioPlayer(self)
         self.audio_player.set_volume(self.cfg.volume)
@@ -684,12 +685,11 @@ class MainWindow(QMainWindow):
         if frame is None:
             self.statusBar().showMessage(tr("No image to save"), 3000)
             return
-        import cv2
-        d = Path.home() / "Imagens" if (Path.home() / "Imagens").exists() else Path.home() / "Pictures"
-        d = d / "Tapo"
+        from .imaging import save_jpeg
+        d = _user_folder(QStandardPaths.PicturesLocation) / "Tapo"
         d.mkdir(parents=True, exist_ok=True)
         path = d / time.strftime("tapo_%Y-%m-%d_%H-%M-%S.jpg")
-        cv2.imwrite(str(path), frame, [cv2.IMWRITE_JPEG_QUALITY, 95])
+        save_jpeg(frame, str(path), 95)
         self.statusBar().showMessage(tr("Photo saved to {path}", path=path), 6000)
 
     def toggle_record(self):
@@ -700,8 +700,7 @@ class MainWindow(QMainWindow):
             self._set_recording_ui(False)
             self.statusBar().showMessage(tr("Finishing the video…"), 5000)
             return
-        base = Path.home() / "Vídeos" if (Path.home() / "Vídeos").exists() else Path.home() / "Videos"
-        folder = base / "Tapo"
+        folder = _user_folder(QStandardPaths.MoviesLocation) / "Tapo"
         folder.mkdir(parents=True, exist_ok=True)
         self.stream.start_recording(folder / time.strftime("tapo_%Y-%m-%d_%H-%M-%S.mp4"))
         self._set_recording_ui(True)
@@ -995,7 +994,93 @@ def _dark_palette() -> QPalette:
     return palette
 
 
+def _user_folder(location) -> Path:
+    """The user's XDG folder (e.g. ~/Pictures, ~/Imagens), as the desktop and Flatpak define it."""
+    path = QStandardPaths.writableLocation(location)
+    return Path(path) if path else Path.home()
+
+
+def _use_bundled_tools():
+    """Packaged builds ship their own ffmpeg in <app dir>/bin: put it first on PATH."""
+    candidates = []
+    if getattr(sys, "frozen", False):
+        candidates.append(Path(sys.executable).resolve().parent / "bin")
+    if os.environ.get("TAPO_TOOLS_DIR"):
+        candidates.insert(0, Path(os.environ["TAPO_TOOLS_DIR"]))
+    for folder in candidates:
+        if (folder / "ffmpeg").exists():
+            os.environ["PATH"] = f"{folder}{os.pathsep}{os.environ.get('PATH', '')}"
+            return
+
+
+def _self_test() -> int:
+    """Headless check used by the packaging scripts: imports, data files and ffmpeg."""
+    import importlib
+    import shutil
+    import subprocess
+
+    from .audio import MODEL_PATH, load_labels
+    from .events import Notifier as _Notifier
+
+    _use_bundled_tools()
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    app = QApplication(sys.argv[:1])
+    failures = []
+
+    def check(name, ok, detail=""):
+        print(f"[{'ok' if ok else 'FAIL'}] {name} {detail}".rstrip())
+        if not ok:
+            failures.append(name)
+
+    check("version", True, __version__)
+    check("yamnet model", MODEL_PATH.exists() and "Baby cry, infant cry" in load_labels())
+    from ai_edge_litert.interpreter import Interpreter
+    interpreter = Interpreter(model_path=str(MODEL_PATH))
+    interpreter.allocate_tensors()
+    check("tflite runtime", True)
+    check("sounds", all((_Notifier.SOUNDS_DIR / n).exists() for n in ("alert.wav", "chime.wav")))
+    check("icon", ICON_PATH.exists())
+    ffmpeg = shutil.which("ffmpeg")
+    version = ""
+    if ffmpeg:
+        out = subprocess.run([ffmpeg, "-hide_banner", "-version"], capture_output=True, text=True)
+        version = out.stdout.splitlines()[0] if out.stdout else ""
+    check("ffmpeg", bool(ffmpeg), f"{ffmpeg} {version}")
+    if ffmpeg:
+        # Everything stream.py asks ffmpeg for (a minimal build could lack some of it).
+        required = {
+            "-bsfs": ("h264_mp4toannexb", "dump_extra"),
+            "-decoders": ("h264", "pcm_alaw", "aac"),
+            "-encoders": ("rawvideo", "pcm_s16le", "aac"),
+            "-muxers": ("rawvideo", "s16le", "mpegts", "mp4"),
+            "-demuxers": ("rtsp", "mpegts"),
+            "-protocols": ("rtp", "tcp", "pipe", "file"),  # RTSP itself is a demuxer
+        }
+        for flag, names in required.items():
+            listing = subprocess.run([ffmpeg, "-hide_banner", flag], capture_output=True, text=True).stdout
+            words = set(listing.replace(",", " ").split())
+            missing = [name for name in names if name not in words]
+            check(f"ffmpeg {flag[1:]}", not missing, "missing: " + ", ".join(missing) if missing else "")
+    for module in ("numpy", "pytapo", "requests", "keyring", "PySide6.QtMultimedia"):
+        try:
+            importlib.import_module(module)
+            check(f"module {module}", True)
+        except Exception as exc:  # report every missing module, not just the first
+            check(f"module {module}", False, str(exc))
+    import keyring
+    check("keyring backend", True, keyring.get_keyring().__class__.__module__)
+    app.quit()
+    print("SELF-TEST", "FAILED: " + ", ".join(failures) if failures else "PASSED")
+    return 1 if failures else 0
+
+
 def main():
+    if "--version" in sys.argv:
+        print(f"{APP_NAME} {__version__}")
+        return 0
+    if "--self-test" in sys.argv:
+        return _self_test()
+    _use_bundled_tools()
     # On GNOME/Wayland native windows cannot stay "always on top"; under
     # XWayland (xcb) the PiP window floats as expected. TAPO_WAYLAND=1 disables this.
     if (os.environ.get("XDG_SESSION_TYPE") == "wayland" and "QT_QPA_PLATFORM" not in os.environ
@@ -1004,9 +1089,10 @@ def main():
     app = QApplication(sys.argv)
     i18n.set_language(config_mod.load().language)
     i18n.install_qt_translations(app)
-    app.setApplicationName("Tapo C200")
+    app.setApplicationName(APP_NAME)
+    app.setApplicationVersion(__version__)
     app.setQuitOnLastWindowClosed(False)  # may keep running in the tray; quit is explicit
-    app.setDesktopFileName("tapo-c200")
+    app.setDesktopFileName(APP_ID)
     app.setStyle("Fusion")
     app.setPalette(_dark_palette())
     app.setStyleSheet(STYLE)
@@ -1015,8 +1101,10 @@ def main():
     exit_code = app.exec()
     if window.restart_requested:
         # Relaunch the same way we were started (applies the new language).
+        if getattr(sys, "frozen", False):
+            os.execv(sys.executable, [sys.executable])
         os.execv(sys.executable, [sys.executable, "-m", "tapo_c200"])
-    sys.exit(exit_code)
+    return exit_code
 
 
 if __name__ == "__main__":

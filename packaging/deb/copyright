@@ -1,0 +1,19 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: tapo-c200
+Source: https://github.com/marcio-goveia/tapo-c200
+
+Files: *
+Copyright: 2026 Marcio Goveia
+License: MIT
+
+Files: opt/tapo-c200/bin/ffmpeg
+Copyright: the FFmpeg developers
+License: LGPL-2.1+
+ Minimal build, see /opt/tapo-c200/licenses/.
+
+Files: opt/tapo-c200/_internal/tapo_c200/models/yamnet.tflite
+Copyright: Google LLC
+License: Apache-2.0
+
+License: MIT
+ See /opt/tapo-c200/licenses/LICENSE.

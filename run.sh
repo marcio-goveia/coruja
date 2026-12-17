@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Inicia o Tapo C200 Control (cria o ambiente na primeira execução)
+# Run Tapo C200 Control from source (creates the virtual environment on first run).
 set -e
 cd "$(dirname "$(readlink -f "$0")")"
 if [ ! -x .venv/bin/python ]; then

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.marcio_goveia.TapoC200</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Tapo C200</name>
+  <summary>View and control a TP-Link Tapo C200 camera</summary>
+  <developer id="io.github.marcio_goveia">
+    <name>Marcio Goveia</name>
+  </developer>
+  <description>
+    <p>Desktop app to watch and control a TP-Link Tapo C200 camera on the local network.</p>
+    <ul>
+      <li>Live video and audio, full screen and an always-on-top Picture-in-Picture window</li>
+      <li>Pan/tilt control, saved positions and camera settings</li>
+      <li>Snapshots and recordings</li>
+      <li>Motion and baby-crying notifications, analyzed on this computer</li>
+      <li>System tray icon; English, Spanish and Brazilian Portuguese</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.marcio_goveia.TapoC200.desktop</launchable>
+  <url type="homepage">https://github.com/marcio-goveia/tapo-c200</url>
+  <url type="bugtracker">https://github.com/marcio-goveia/tapo-c200/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.0.0" date="2026-12-17"/>
+  </releases>
+</component>

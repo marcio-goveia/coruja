@@ -24,17 +24,39 @@ The interface is available in English, Spanish and Brazilian Portuguese.
 - System tray icon with quick actions (show/hide, PiP, sound, alerts, photo, recording, quit);
   optionally keeps running in the tray when the window is closed. Both can be turned off in ⚙ Settings
 
-## Requirements
+## Installation
 
-- Linux with Python 3.10+ (developed on Zorin OS 18)
-- `ffmpeg` (`sudo apt install ffmpeg`)
-- `notify-send` (libnotify) for desktop notifications
-- [`uv`](https://docs.astral.sh/uv/) is optional; `run.sh` falls back to `python3 -m venv` + `pip`
+Download a package from the [Releases](https://github.com/marcio-goveia/tapo-c200/releases)
+page. All of them are self-contained (Python, Qt and a minimal ffmpeg included) and run on
+x86_64 distributions with glibc 2.39 or newer (Ubuntu 24.04+ / Zorin OS 18, Debian 13+,
+Fedora 40+…). The Flatpak runs on any distribution.
 
-## Usage
+| Package | How to install |
+|---|---|
+| `.deb` (Ubuntu, Zorin, Mint, Debian) | `sudo apt install ./tapo-c200_1.0.0_amd64.deb` |
+| AppImage | `chmod +x Tapo_C200-1.0.0-x86_64.AppImage` and run it |
+| Flatpak | `flatpak install --user ./tapo-c200-1.0.0-x86_64.flatpak` (pulls the Freedesktop runtime from Flathub) |
+| `.tar.gz` | extract, then run `./app/tapo-c200`, or `./install.sh` to add it to the menu (no root) |
+
+The Flatpak keeps its settings in `~/.var/app/io.github.marcio_goveia.TapoC200/`, apart from
+the other packages (`~/.config/tapo-c200/`).
+
+## Running from source
+
+Requirements: Python 3.10+, `ffmpeg` and `notify-send` (libnotify).
+[`uv`](https://docs.astral.sh/uv/) is optional; `run.sh` falls back to `python3 -m venv` + `pip`.
 
     ./run.sh          # runs the app (creates .venv on first run)
     ./install.sh      # adds "Tapo C200" to the applications menu
+
+## Building the packages
+
+    packaging/build.sh            # all formats, written to dist/
+    packaging/build.sh deb tar    # only some: bundle, tar, deb, appimage, flatpak
+
+Needs the project's `.venv` plus PyInstaller, a C compiler, `dpkg-deb`, `fakeroot` and
+`flatpak` with `org.freedesktop.Platform//26.08`. `packaging/build-ffmpeg.sh` downloads and
+compiles a minimal LGPL ffmpeg (about a minute). Every bundle runs `--self-test` while building.
 
 ## Credentials
 
@@ -82,12 +104,22 @@ nuvem), cada uma pode ser ligada ou desligada; ícone na bandeja do sistema com 
 que pode continuar rodando ao fechar a janela (as duas opções podem ser desligadas em
 ⚙ Configurar).
 
-**Requisitos:** Linux com Python 3.10+, `ffmpeg` e `notify-send`.
+**Instalação:** baixe um pacote na página de
+[Releases](https://github.com/marcio-goveia/tapo-c200/releases). Todos já trazem Python, Qt e
+um ffmpeg mínimo, e rodam em distribuições x86_64 com glibc 2.39 ou mais nova (Ubuntu 24.04+ /
+Zorin OS 18, Debian 13+, Fedora 40+…); o Flatpak roda em qualquer distribuição.
 
-**Uso:**
+- `.deb`: `sudo apt install ./tapo-c200_1.0.0_amd64.deb`
+- AppImage: `chmod +x Tapo_C200-1.0.0-x86_64.AppImage` e execute
+- Flatpak: `flatpak install --user ./tapo-c200-1.0.0-x86_64.flatpak`
+- `.tar.gz`: extraia e rode `./app/tapo-c200`, ou `./install.sh` para criar o atalho no menu
+
+**Rodar a partir do código** (requer Python 3.10+, `ffmpeg` e `notify-send`):
 
     ./run.sh          # executa (cria o .venv na 1ª vez)
     ./install.sh      # adiciona "Tapo C200" ao menu de aplicativos
+
+**Gerar os pacotes:** `packaging/build.sh` (detalhes na seção em inglês).
 
 **Credenciais:**
 

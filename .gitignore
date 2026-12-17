@@ -9,3 +9,7 @@ venv/
 *.mp4
 *.jpg
 .env
+
+# Packaging output
+packaging/build/
+dist/

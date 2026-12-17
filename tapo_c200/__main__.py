@@ -1,3 +1,5 @@
-from .app import main
+import sys
 
-main()
+from tapo_c200.app import main
+
+sys.exit(main())
