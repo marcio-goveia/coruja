@@ -6,6 +6,10 @@ Desktop app (PySide6) to view and control a TP-Link Tapo C200 camera over the lo
 for **Linux, Windows and macOS**. The interface is available in English, Spanish and
 Brazilian Portuguese.
 
+> **Coruja** ("owl" in Portuguese) was called **Tapo C200** up to version 1.1. Settings and
+> passwords of the old version are imported automatically on the first start.
+> Coruja is an independent project, not made, endorsed or supported by TP-Link.
+
 ## Features
 
 - Live video over RTSP (HD/SD) with automatic reconnection and full screen
@@ -17,7 +21,6 @@ Brazilian Portuguese.
 - Desktop notifications, each one can be turned on or off:
   - **Motion**: video analysis on this computer (default) or the camera's own ONVIF events
   - **Baby crying**: on-device AI (YAMNet) on the camera audio; nothing is sent to the cloud
-    (not available on Intel Macs)
   - sensitivity, alert sound, minimum interval between alerts and event history
 - Snapshots (`Pictures/Coruja`) and recordings without re-encoding (`Videos/Coruja`, `Movies/Coruja`
   on macOS) in your user folders, whatever their name in your language
@@ -37,7 +40,7 @@ self-contained: Python, Qt and a minimal ffmpeg are included.
 | Windows 10/11 (x64) | `coruja-<version>-windows-x64-setup.exe` | run it; installs for your user only, no administrator rights needed |
 | Windows, portable | `coruja-<version>-windows-x64-portable.zip` | extract and run `coruja\coruja.exe` |
 | macOS 14+, Apple Silicon | `coruja-<version>-macos-arm64.dmg` | open it and drag **Coruja** to Applications |
-| macOS 14+, Intel | `coruja-<version>-macos-x86_64.dmg` | same; crying alerts are not available on Intel Macs |
+| macOS 14+, Intel | `coruja-<version>-macos-x86_64.dmg` | same |
 | Ubuntu, Zorin OS, Mint, Debian | `coruja_<version>_amd64.deb` | `sudo apt install ./coruja_<version>_amd64.deb` |
 | Linux | `Coruja-<version>-x86_64.AppImage` | `chmod +x` the file and run it |
 | Linux | `coruja-<version>-x86_64.flatpak` | `flatpak install --user ./coruja-<version>-x86_64.flatpak` (pulls the Freedesktop runtime from Flathub) |
@@ -164,8 +167,10 @@ MPEG-TS feed used for recording. The last two reach the app over loopback TCP co
 (127.0.0.1, a random port, one connection each), which work the same on every system.
 
 The camera does not publish baby-cry events on the local network (only to the Tapo cloud/app),
-so detection runs locally with the YAMNet model (`src/coruja/data/models/yamnet.tflite`)
-and Google's LiteRT runtime. LiteRT has no build for Intel Macs, so the option is disabled there.
+so detection runs locally with Google's YAMNet model. Its published int8 weights are
+converted once by `tools/export_yamnet.py` into `src/coruja/data/models/yamnet.npz`, and
+`src/coruja/yamnet.py` runs the network with NumPy alone (about 8 ms per second of audio):
+no machine-learning runtime, so it works on every system and builds from source anywhere.
 
 Notifications: on Linux the app uses `notify-send` when it is installed (it shows the event
 photo and marks crying alerts as urgent); otherwise, and on Windows and macOS, it uses Qt's
@@ -173,7 +178,7 @@ system tray notifications (Windows notifications, macOS Notification Center).
 
 ## License
 
-Code under the [MIT License](LICENSE). The model `src/coruja/data/models/yamnet.tflite` is Google's
+Code under the [MIT License](LICENSE). The model weights `src/coruja/data/models/yamnet.npz` are Google's
 YAMNet, distributed under the Apache 2.0 License.
 
 ---
@@ -184,11 +189,15 @@ App desktop (PySide6) para monitorar e controlar a câmera TP-Link Tapo C200 pel
 para **Linux, Windows e macOS**. A interface está disponível em inglês, espanhol e português
 do Brasil (⚙ Configurar › Idioma).
 
+> **Coruja** se chamava **Tapo C200** até a versão 1.1. As configurações e senhas da versão
+> antiga são importadas automaticamente na primeira execução. O Coruja é um projeto
+> independente, sem ligação com a TP-Link.
+
 **Recursos:** vídeo ao vivo (HD/SD) com tela cheia; movimento da câmera pelo direcional,
 teclado ou clicando no vídeo; posições salvas; privacidade, LED, detecção de movimento,
 rastreamento automático e visão noturna; janela PiP sempre no topo; áudio ao vivo; fotos e
 gravação; notificações de **movimento** e de **bebê chorando** (IA local, nada vai para a
-nuvem; indisponível em Macs Intel), cada uma pode ser ligada ou desligada; ícone na bandeja do sistema com ações rápidas,
+nuvem), cada uma pode ser ligada ou desligada; ícone na bandeja do sistema com ações rápidas,
 que pode continuar rodando ao fechar a janela (as duas opções podem ser desligadas em
 ⚙ Configurar).
 

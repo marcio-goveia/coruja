@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-17
+
+**Tapo C200 is now called Coruja** ("owl" in Portuguese), with a new owl icon. The app is an
+independent project and its name no longer uses TP-Link's trademark, which also makes it
+eligible for Flathub.
+
+### Changed
+
+- New name everywhere: app ID `io.github.marcio_goveia.Coruja`, command `coruja`, package
+  files `coruja-*`, photos and videos in `Pictures/Coruja` and `Videos/Coruja`.
+- On the first start, the settings and passwords of Tapo C200 1.x are imported (the old ones
+  are left untouched). The `.deb` replaces the `tapo-c200` package; the Windows installer
+  removes the old installation; on macOS, delete the old "Tapo C200" app by hand.
+- Crying detection runs the YAMNet model with NumPy alone, instead of Google's LiteRT
+  runtime: the same detections, on every computer, now including Intel Macs. Packages are
+  smaller.
+
+### Added
+
+- A Flathub manifest (`packaging/flatpak/`) that builds the app and all its dependencies from
+  source.
+
 ## [1.1.0] - 2026-12-17
 
 Windows and macOS support.
@@ -83,5 +105,6 @@ First release.
 
 `SHA256SUMS` lists the checksums of every file.
 
-[1.1.0]: https://github.com/marcio-goveia/tapo-c200/releases/tag/v1.1.0
-[1.0.0]: https://github.com/marcio-goveia/tapo-c200/releases/tag/v1.0.0
+[2.0.0]: https://github.com/marcio-goveia/coruja/releases/tag/v2.0.0
+[1.1.0]: https://github.com/marcio-goveia/coruja/releases/tag/v1.1.0
+[1.0.0]: https://github.com/marcio-goveia/coruja/releases/tag/v1.0.0
