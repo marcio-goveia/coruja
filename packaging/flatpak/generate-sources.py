@@ -13,11 +13,10 @@ import io
 import json
 import subprocess
 import tarfile
-import tomllib
 import urllib.request
 from pathlib import Path
 
-from packaging.markers import Marker
+import tomllib
 from packaging.requirements import Requirement
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -106,11 +105,11 @@ def latest(name: str) -> str:
 
 def cargo_sources(sdist_url: str) -> list[dict]:
     """Vendored crates for an sdist's Cargo.lock, laid out like `cargo vendor`."""
-    archive = tarfile.open(fileobj=io.BytesIO(download(sdist_url)))
-    lock_member = next(
-        m for m in archive.getmembers() if m.name.count("/") == 1 and m.name.endswith("/Cargo.lock")
-    )
-    lock = tomllib.load(archive.extractfile(lock_member))  # type: ignore[arg-type]
+    with tarfile.open(fileobj=io.BytesIO(download(sdist_url))) as archive:
+        lock_member = next(
+            m for m in archive.getmembers() if m.name.count("/") == 1 and m.name.endswith("/Cargo.lock")
+        )
+        lock = tomllib.load(archive.extractfile(lock_member))  # type: ignore[arg-type]
     sources: list[dict] = []
     for package in lock["package"]:
         source = package.get("source", "")
@@ -153,6 +152,7 @@ def main() -> None:
     if unexpected:
         raise SystemExit(f"compiled packages without a build recipe: {unexpected}")
 
+    plain = sorted(n for n in runtime if n not in {"cffi", "cryptography"})  # pycryptodome: plain C
     maturin_version = latest("maturin")
     maturin_sdist = pick("maturin", maturin_version, sdist=True)
     cryptography_sdist = pick("cryptography", runtime["cryptography"], sdist=True)
@@ -184,9 +184,8 @@ def main() -> None:
         {
             "name": "python3-dependencies",
             "buildsystem": "simple",
-            "build-commands": [f"{PIP} {' '.join(sorted(n for n in runtime if n not in compiled - {'pycryptodome'}))}"],
-            "sources": [pick(n, v, sdist=n == "pycryptodome") for n, v in sorted(runtime.items())
-                        if n not in compiled - {"pycryptodome"}],
+            "build-commands": [f"{PIP} {' '.join(plain)}"],
+            "sources": [pick(n, runtime[n], sdist=n == "pycryptodome") for n in plain],
         },
         {
             "name": "python3-app-build-tools",
