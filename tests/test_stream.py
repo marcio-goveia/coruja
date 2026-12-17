@@ -3,7 +3,7 @@
 import os
 import subprocess
 
-from tapo_c200.stream import AUDIO_RATE, CameraStream
+from coruja.stream import AUDIO_RATE, CameraStream
 
 
 def test_video_audio_and_recording(qtbot, test_video, tmp_path):
@@ -32,7 +32,7 @@ def test_video_audio_and_recording(qtbot, test_video, tmp_path):
 
     # The recording holds the camera's H.264 video and AAC audio (checked with the app's ffmpeg).
     probe = subprocess.run(
-        [os.environ["TAPO_FFMPEG"], "-hide_banner", "-i", saved[0]],
+        [os.environ["CORUJA_FFMPEG"], "-hide_banner", "-i", saved[0]],
         capture_output=True,
         encoding="utf-8",
         errors="replace",
@@ -57,7 +57,7 @@ def test_local_receiver_accepts_one_connection():
     import socket
     import threading
 
-    from tapo_c200.stream import LocalReceiver
+    from coruja.stream import LocalReceiver
 
     receiver = LocalReceiver()
     host, port = receiver.url.removeprefix("tcp://").split(":")
@@ -84,6 +84,6 @@ def test_local_receiver_accepts_one_connection():
 
 
 def test_local_receiver_gives_up_when_ffmpeg_exits():
-    from tapo_c200.stream import LocalReceiver
+    from coruja.stream import LocalReceiver
 
     assert LocalReceiver().accept(lambda: False) is None

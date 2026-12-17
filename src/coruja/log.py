@@ -10,7 +10,7 @@ from .resources import app_dir
 
 
 def log_file() -> Path:
-    return app_dir("state") / "tapo-c200.log"
+    return app_dir("state") / "coruja.log"
 
 
 _CREDENTIALS_RE = re.compile(r"(rtsp://)[^\s/@]+@")

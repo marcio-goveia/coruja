@@ -1,7 +1,7 @@
 import base64
 import hashlib
 
-from tapo_c200.onvif import parse_notifications, security_header, xml_escape
+from coruja.onvif import parse_notifications, security_header, xml_escape
 
 PULL_RESPONSE = """<?xml version="1.0"?>
 <env:Envelope xmlns:env="http://www.w3.org/2003/05/soap-envelope"><env:Body>

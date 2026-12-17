@@ -19,7 +19,7 @@ from .resources import app_dir
 
 log = logging.getLogger(__name__)
 
-KEYRING_SERVICE = "tapo-c200-control"
+KEYRING_SERVICE = "coruja"
 SECRET_FIELDS = ("rtsp_password", "cloud_password")
 
 

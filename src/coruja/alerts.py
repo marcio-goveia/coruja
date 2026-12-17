@@ -27,7 +27,7 @@ def alert_texts(kind: AlertKind) -> tuple[str, str]:
     return {
         "motion": (tr("Motion detected"), tr("The camera detected motion.")),
         "cry": (tr("Baby crying"), tr("Baby crying detected in the camera audio.")),
-        "test": (tr("Notification test"), tr("Tapo C200 notifications are working.")),
+        "test": (tr("Notification test"), tr("Coruja notifications are working.")),
     }[kind]
 
 

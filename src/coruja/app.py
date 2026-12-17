@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication
 from . import APP_ID, APP_NAME, APP_SLUG, __version__, i18n
 from . import config as config_mod
 from .log import log_file, setup_logging
+from .migrate import import_legacy_settings
 from .resources import IS_LINUX
 
 log = logging.getLogger(__name__)
@@ -27,18 +28,18 @@ def parse_args(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
         metavar="REPORT",
         help="check the installation and exit; optionally also write the report to a file",
     )
-    parser.add_argument("--debug", action="store_true", help="verbose log (also TAPO_DEBUG=1)")
+    parser.add_argument("--debug", action="store_true", help="verbose log (also CORUJA_DEBUG=1)")
     return parser.parse_known_args(argv)
 
 
 def _prefer_xwayland() -> None:
     """GNOME on Wayland ignores "always on top" for native Wayland windows; under XWayland
-    the PiP window floats as expected. TAPO_WAYLAND=1 keeps native Wayland. Linux only."""
+    the PiP window floats as expected. CORUJA_WAYLAND=1 keeps native Wayland. Linux only."""
     if (
         IS_LINUX
         and os.environ.get("XDG_SESSION_TYPE") == "wayland"
         and "QT_QPA_PLATFORM" not in os.environ
-        and os.environ.get("TAPO_WAYLAND") != "1"
+        and os.environ.get("CORUJA_WAYLAND") != "1"
     ):
         os.environ["QT_QPA_PLATFORM"] = "xcb"
 
@@ -48,7 +49,7 @@ def _restart() -> None:
     if getattr(sys, "frozen", False):
         QProcess.startDetached(sys.executable, [])
     else:
-        QProcess.startDetached(sys.executable, ["-m", "tapo_c200"])
+        QProcess.startDetached(sys.executable, ["-m", "coruja"])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -59,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
 
         return run(report_path=args.self_test or None)
 
-    setup_logging(debug=args.debug or os.environ.get("TAPO_DEBUG") == "1")
+    setup_logging(debug=args.debug or os.environ.get("CORUJA_DEBUG") == "1")
     log.info("%s %s starting on %s (log: %s)", APP_NAME, __version__, sys.platform, log_file())
     _prefer_xwayland()
 
@@ -71,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationVersion(__version__)
     app.setDesktopFileName(APP_ID)
     app.setQuitOnLastWindowClosed(False)  # may keep running in the tray; quitting is explicit
+    import_legacy_settings()  # first start after the rename from "Tapo C200"
     cfg = config_mod.load()
     i18n.set_language(cfg.language)
     i18n.install_qt_translations(app)

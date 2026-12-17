@@ -2,12 +2,12 @@
 
 import pytest
 
-from tapo_c200 import config as config_mod
-from tapo_c200 import i18n
-from tapo_c200.camera import CameraController
-from tapo_c200.config import Config
-from tapo_c200.ui import main_window as main_window_module
-from tapo_c200.ui.main_window import MainWindow
+from coruja import config as config_mod
+from coruja import i18n
+from coruja.camera import CameraController
+from coruja.config import Config
+from coruja.ui import main_window as main_window_module
+from coruja.ui.main_window import MainWindow
 
 
 @pytest.fixture

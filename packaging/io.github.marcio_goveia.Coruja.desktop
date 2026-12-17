@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Coruja
+GenericName=IP camera viewer
+GenericName[pt_BR]=Visualizador de câmera IP
+GenericName[es]=Visor de cámara IP
+Comment=Watch and control your Tapo C200 camera
+Comment[pt_BR]=Veja e controle sua câmera Tapo C200
+Comment[es]=Mira y controla tu cámara Tapo C200
+Exec=coruja
+Icon=io.github.marcio_goveia.Coruja
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=camera;tapo;c200;cctv;baby monitor;ptz;rtsp;owl;
+StartupWMClass=io.github.marcio_goveia.Coruja

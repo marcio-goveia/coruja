@@ -7,19 +7,19 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
 BUILD="$HERE/build"
 DIST="$ROOT/dist"
-VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$ROOT/src/tapo_c200/__init__.py")"
+VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$ROOT/src/coruja/__init__.py")"
 ARCH="$(uname -m)"
 FFMPEG="$BUILD/ffmpeg-macos-$ARCH/bin/ffmpeg"
-APP="$BUILD/dist/Tapo C200.app"
-ICON="$BUILD/tapo-c200.icns"
-DMG="$DIST/tapo-c200-$VERSION-macos-$ARCH.dmg"
+APP="$BUILD/dist/Coruja.app"
+ICON="$BUILD/coruja.icns"
+DMG="$DIST/coruja-$VERSION-macos-$ARCH.dmg"
 
 log() { printf '\n==> %s\n' "$*"; }
 
 self_test() {  # self_test <app bundle>
     local report
     report="$(mktemp -d)/self-test.txt"
-    "$1/Contents/MacOS/tapo-c200" --self-test "$report" >/dev/null 2>&1 || true
+    "$1/Contents/MacOS/coruja" --self-test "$report" >/dev/null 2>&1 || true
     cat "$report"
     grep -q "SELF-TEST PASSED" "$report"
 }
@@ -30,9 +30,9 @@ log "PyInstaller app bundle ($VERSION, $ARCH)"
 cd "$ROOT"
 uv sync --locked --quiet --group build
 mkdir -p "$BUILD" "$DIST"
-uv run --no-sync python "$HERE/make_icon.py" "$HERE/io.github.marcio_goveia.TapoC200.svg" "$ICON"
-TAPO_FFMPEG_BINARY="$FFMPEG" TAPO_ICON="$ICON" uv run --no-sync pyinstaller --noconfirm --clean \
-    --log-level WARN --distpath "$BUILD/dist" --workpath "$BUILD/pyinstaller" "$HERE/tapo-c200.spec"
+uv run --no-sync python "$HERE/make_icon.py" "$HERE/io.github.marcio_goveia.Coruja.svg" "$ICON"
+CORUJA_FFMPEG_BINARY="$FFMPEG" CORUJA_ICON="$ICON" uv run --no-sync pyinstaller --noconfirm --clean \
+    --log-level WARN --distpath "$BUILD/dist" --workpath "$BUILD/pyinstaller" "$HERE/coruja.spec"
 # One consistent ad-hoc signature for the whole bundle (Apple Silicon refuses unsigned code).
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep --strict "$APP"
@@ -47,11 +47,11 @@ rm -rf "$stage" && mkdir -p "$stage"
 cp -R "$APP" "$stage/"
 ln -s /Applications "$stage/Applications"
 rm -f "$DMG"
-hdiutil create -quiet -volname "Tapo C200 $VERSION" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$DMG"
+hdiutil create -quiet -volname "Coruja $VERSION" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$DMG"
 echo "$DMG"
 
 log "Disk image test"
 mount="$(mktemp -d)"
 hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mount" "$DMG"
 trap 'hdiutil detach -quiet "$mount" || true' EXIT
-self_test "$mount/Tapo C200.app"
+self_test "$mount/Coruja.app"

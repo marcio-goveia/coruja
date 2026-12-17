@@ -2,7 +2,7 @@
 
 import sys
 
-from tapo_c200.app import main
+from coruja.app import main
 
 if __name__ == "__main__":
     sys.exit(main())

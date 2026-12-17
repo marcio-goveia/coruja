@@ -1,6 +1,6 @@
 # Third-party components
 
-Tapo C200 Control is MIT-licensed (see LICENSE). Release packages also contain:
+Coruja is MIT-licensed (see LICENSE). Release packages also contain:
 
 | Component | License | Notes |
 |---|---|---|

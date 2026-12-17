@@ -27,12 +27,12 @@ _Location = QStandardPaths.StandardLocation
 def app_dir(kind: AppDirKind) -> Path:
     """This app's folder for settings, cache or logs.
 
-    Linux: ~/.config/tapo-c200, ~/.cache/tapo-c200, ~/.local/state/tapo-c200 (XDG variables
-    and Flatpak respected). Windows: %LOCALAPPDATA%\\tapo-c200. macOS: ~/Library/Application
-    Support/tapo-c200 and ~/Library/Caches/tapo-c200. TAPO_DATA_DIR overrides everything
+    Linux: ~/.config/coruja, ~/.cache/coruja, ~/.local/state/coruja (XDG variables
+    and Flatpak respected). Windows: %LOCALAPPDATA%\\coruja. macOS: ~/Library/Application
+    Support/coruja and ~/Library/Caches/coruja. CORUJA_DATA_DIR overrides everything
     (tests, portable use).
     """
-    override = os.environ.get("TAPO_DATA_DIR")
+    override = os.environ.get("CORUJA_DATA_DIR")
     if override:
         return Path(override) / kind
     # The application name decides the folder name; set it even before QApplication exists.
@@ -56,15 +56,15 @@ def user_folder(location: _Location) -> Path:
 
 
 def new_media_path(location: _Location, suffix: str) -> Path:
-    """A timestamped file name in <user folder>/Tapo, creating the folder."""
-    folder = user_folder(location) / "Tapo"
+    """A timestamped file name in <user folder>/Coruja, creating the folder."""
+    folder = user_folder(location) / "Coruja"
     folder.mkdir(parents=True, exist_ok=True)
-    return folder / time.strftime(f"tapo_%Y-%m-%d_%H-%M-%S{suffix}")
+    return folder / time.strftime(f"coruja_%Y-%m-%d_%H-%M-%S{suffix}")
 
 
 def ffmpeg_path() -> str | None:
-    """The ffmpeg to use: TAPO_FFMPEG, then the one shipped in the package, then PATH."""
-    override = os.environ.get("TAPO_FFMPEG")
+    """The ffmpeg to use: CORUJA_FFMPEG, then the one shipped in the package, then PATH."""
+    override = os.environ.get("CORUJA_FFMPEG")
     if override:
         return override
     name = "ffmpeg.exe" if IS_WINDOWS else "ffmpeg"

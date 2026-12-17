@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from tapo_c200.motion import LocalMotionDetector
+from coruja.motion import LocalMotionDetector
 
 RNG = np.random.default_rng(0)
 

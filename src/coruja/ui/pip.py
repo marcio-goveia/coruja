@@ -107,7 +107,7 @@ class PipWindow(QWidget):
             parent,
             Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint,
         )
-        self.setWindowTitle("Tapo C200 — PiP")
+        self.setWindowTitle("Coruja — PiP")
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
         self.setStyleSheet("""
             QToolButton { background: rgba(10,12,16,170); color: white; border: none;

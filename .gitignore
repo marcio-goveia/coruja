@@ -7,7 +7,7 @@ venv/
 .ruff_cache/
 .pytest_cache/
 
-# Local data (config with credentials lives in ~/.config/tapo-c200, never here)
+# Local data (config with credentials lives in ~/.config/coruja, never here)
 *.ts
 *.mp4
 *.jpg

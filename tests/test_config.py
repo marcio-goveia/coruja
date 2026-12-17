@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from tapo_c200 import config
+from coruja import config
 
 
 def test_defaults_when_no_file():
@@ -20,7 +20,7 @@ def test_round_trip_keeps_secrets_out_of_the_file(isolated_home):
     assert stored["host"] == "10.0.0.5"
     assert "rtsp_password" not in stored
     assert "cloud_password" not in stored
-    assert ("tapo-c200-control", "rtsp_password") in isolated_home
+    assert ("coruja", "rtsp_password") in isolated_home
 
     loaded = config.load()
     assert loaded.rtsp_password == "p@ss"

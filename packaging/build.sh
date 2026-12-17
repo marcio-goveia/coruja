@@ -13,9 +13,9 @@ ROOT="$(dirname "$HERE")"
 BUILD="$HERE/build"
 DIST="$ROOT/dist"
 
-APP_ID="io.github.marcio_goveia.TapoC200"
-NAME="tapo-c200"
-VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$ROOT/src/tapo_c200/__init__.py")"
+APP_ID="io.github.marcio_goveia.Coruja"
+NAME="coruja"
+VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$ROOT/src/coruja/__init__.py")"
 ARCH="x86_64"
 BUNDLE="$BUILD/dist/$NAME"
 FFMPEG="$BUILD/ffmpeg/bin/ffmpeg"
@@ -29,7 +29,7 @@ build_bundle() {
     log "PyInstaller bundle ($VERSION)"
     (cd "$ROOT" && uv sync --quiet --group build)
     "$ROOT/.venv/bin/pyinstaller" --noconfirm --clean --log-level ERROR \
-        --distpath "$BUILD/dist" --workpath "$BUILD/pyinstaller" "$HERE/tapo-c200.spec"
+        --distpath "$BUILD/dist" --workpath "$BUILD/pyinstaller" "$HERE/coruja.spec"
 
     mkdir -p "$BUNDLE/bin" "$BUNDLE/licenses"
     install -m 755 "$FFMPEG" "$BUNDLE/bin/ffmpeg"
@@ -40,7 +40,7 @@ build_bundle() {
     check_bundle_libraries
 
     log "Self-test"
-    (cd "$BUNDLE" && env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 ./tapo-c200 --self-test 2>&1 \
+    (cd "$BUNDLE" && env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 ./coruja --self-test 2>&1 \
         | grep -v XNNPACK)
 }
 
@@ -65,7 +65,7 @@ check_bundle_libraries() {
 # Packages must not depend on the builder's umask: 755 for dirs/executables, 644 for the rest.
 fix_permissions() { chmod -R u+rwX,go+rX,go-w "$@"; }
 
-need_bundle() { [ -x "$BUNDLE/tapo-c200" ] && [ -x "$BUNDLE/bin/ffmpeg" ] || build_bundle; }
+need_bundle() { [ -x "$BUNDLE/coruja" ] && [ -x "$BUNDLE/bin/ffmpeg" ] || build_bundle; }
 
 install_desktop_files() {  # install_desktop_files <prefix>/share
     local share="$1"
@@ -99,7 +99,7 @@ build_deb() {
     local root="$BUILD/deb/root"
     rm -rf "$BUILD/deb" && mkdir -p "$root/DEBIAN" "$root/opt" "$root/usr/bin"
     cp -a "$BUNDLE" "$root/opt/$NAME"
-    ln -s "/opt/$NAME/tapo-c200" "$root/usr/bin/tapo-c200"
+    ln -s "/opt/$NAME/coruja" "$root/usr/bin/coruja"
     install_desktop_files "$root/usr/share"
     install -Dm644 "$HERE/deb/copyright" "$root/usr/share/doc/$NAME/copyright"
     local size
@@ -136,8 +136,8 @@ build_appimage() {
     "$ROOT/.venv/bin/python" "$HERE/make_icon.py" "$HERE/$APP_ID.svg" "$appdir/.DirIcon" 256
     install -m 755 "$HERE/appimage/AppRun" "$appdir/AppRun"
     mkdir -p "$DIST"
-    appimagetool --no-appstream "$appdir" "$DIST/Tapo_C200-$VERSION-$ARCH.AppImage"
-    echo "$DIST/Tapo_C200-$VERSION-$ARCH.AppImage"
+    appimagetool --no-appstream "$appdir" "$DIST/Coruja-$VERSION-$ARCH.AppImage"
+    echo "$DIST/Coruja-$VERSION-$ARCH.AppImage"
 }
 
 # ---------------------------------------------------------------- Flatpak
@@ -152,10 +152,10 @@ build_flatpak() {
     mkdir -p "$dir/files/lib"
     cp -a "$BUNDLE" "$dir/files/lib/$NAME"
     mkdir -p "$dir/files/bin"
-    ln -s "../lib/$NAME/tapo-c200" "$dir/files/bin/tapo-c200"
+    ln -s "../lib/$NAME/coruja" "$dir/files/bin/coruja"
     install_desktop_files "$dir/files/share"
     flatpak build-finish "$dir" \
-        --command=tapo-c200 \
+        --command=coruja \
         --share=network --share=ipc \
         --socket=x11 --socket=wayland --socket=pulseaudio --device=dri \
         --filesystem=xdg-pictures --filesystem=xdg-videos \

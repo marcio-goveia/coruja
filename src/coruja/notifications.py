@@ -38,7 +38,7 @@ class Notifier(QObject):
         self,
         icon: QIcon,
         app_icon_name: str = "camera-web",
-        app_name: str = "Tapo C200",
+        app_name: str = "Coruja",
         tray_source: Callable[[], QSystemTrayIcon | None] = lambda: None,
         parent: QObject | None = None,
         use_notify_send: bool | None = None,

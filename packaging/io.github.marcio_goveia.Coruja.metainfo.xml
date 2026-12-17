@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.marcio_goveia.Coruja</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Coruja</name>
+  <summary>Watch and control your Tapo C200 camera</summary>
+  <developer id="io.github.marcio_goveia">
+    <name>Marcio Goveia</name>
+  </developer>
+  <description>
+    <p>Coruja ("owl" in Portuguese) shows the video of a TP-Link Tapo C200 camera on your
+      desktop and lets you control it over the local network: no cloud account needed for
+      watching, and nothing leaves your network.</p>
+    <ul>
+      <li>Live video and audio, full screen and an always-on-top Picture-in-Picture window</li>
+      <li>Pan/tilt control, saved positions and camera settings</li>
+      <li>Snapshots and recordings</li>
+      <li>Motion and baby-crying notifications, analyzed on this computer</li>
+      <li>System tray icon; English, Spanish and Brazilian Portuguese</li>
+    </ul>
+    <p>Coruja is an independent project. It is not made, endorsed or supported by TP-Link;
+      Tapo is a trademark of TP-Link.</p>
+  </description>
+  <launchable type="desktop-id">io.github.marcio_goveia.Coruja.desktop</launchable>
+  <provides>
+    <binary>coruja</binary>
+  </provides>
+  <replaces>
+    <id>io.github.marcio_goveia.TapoC200</id>
+  </replaces>
+  <url type="homepage">https://github.com/marcio-goveia/coruja</url>
+  <url type="bugtracker">https://github.com/marcio-goveia/coruja/issues</url>
+  <url type="vcs-browser">https://github.com/marcio-goveia/coruja</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#a9c1ef</color>
+    <color type="primary" scheme_preference="dark">#1c2027</color>
+  </branding>
+  <!-- SCREENSHOTS: Flathub requires at least one; add them before submitting. -->
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <internet>offline-only</internet>
+  </requires>
+  <releases>
+    <release version="2.0.0" date="2026-12-17">
+      <description>
+        <p>Tapo C200 is now called Coruja. Settings and passwords of the old version are
+          imported on the first start. Crying detection now works on every computer.</p>
+      </description>
+    </release>
+    <release version="1.1.0" date="2026-12-17"/>
+    <release version="1.0.0" date="2026-12-17"/>
+  </releases>
+</component>

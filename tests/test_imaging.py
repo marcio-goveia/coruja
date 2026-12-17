@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from PySide6.QtGui import QImage
 
-from tapo_c200.imaging import downscale_gray, save_jpeg
+from coruja.imaging import downscale_gray, save_jpeg
 
 
 @pytest.mark.parametrize("shape", [(1080, 1920), (720, 1280), (360, 640), (100, 150)])

@@ -1,4 +1,4 @@
-"""Headless self-test used by the packaging scripts (`tapo-c200 --self-test [REPORT]`).
+"""Headless self-test used by the packaging scripts (`coruja --self-test [REPORT]`).
 
 Checks that data files, Python modules, the AI runtime and every ffmpeg feature the
 stream needs are present: a package that passes can show, record and analyze video.

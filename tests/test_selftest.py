@@ -1,4 +1,4 @@
-from tapo_c200 import selftest
+from coruja import selftest
 
 
 def test_self_test_passes_and_writes_a_report(tmp_path, qapp, monkeypatch):

@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tapo_c200.cry import CRY_CLASSES, YAMNET_WINDOW, CryDetector, HitVoter, crying_score, load_model
-from tapo_c200.stream import AUDIO_RATE
+from coruja.cry import CRY_CLASSES, YAMNET_WINDOW, CryDetector, HitVoter, crying_score, load_model
+from coruja.stream import AUDIO_RATE
 
 BABY_CRY = Path(__file__).parent / "data" / "baby-cry.wav"  # CC0, see tests/data/README.md
 

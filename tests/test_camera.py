@@ -5,8 +5,8 @@ from typing import ClassVar
 
 import pytest
 
-from tapo_c200.camera import CameraController, friendly_error
-from tapo_c200.config import Config
+from coruja.camera import CameraController, friendly_error
+from coruja.config import Config
 
 
 class FakeTapo:

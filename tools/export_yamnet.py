@@ -1,12 +1,12 @@
 """Convert Google's YAMNet .tflite (int8) into the NumPy weights file the app runs.
 
     uv run --with ai-edge-litert python tools/export_yamnet.py \
-        yamnet.tflite src/tapo_c200/data/models/yamnet.npz
+        yamnet.tflite src/coruja/data/models/yamnet.npz
 
 yamnet.tflite: Google's YAMNet for LiteRT (Apache-2.0), https://www.kaggle.com/models/google/yamnet
 (TFLite "classification" variant, int8; the labels are in a zip appended to the file).
 
-Development tool, run once: the app itself only needs NumPy (see src/tapo_c200/yamnet.py).
+Development tool, run once: the app itself only needs NumPy (see src/coruja/yamnet.py).
 Weights keep their int8 values and per-channel scales (the exact numbers of the published
 model); biases and the audio front end are stored as float32.
 """

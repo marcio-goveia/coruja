@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tapo_c200 import i18n
+from coruja import i18n
 
 SOURCE = Path(i18n.__file__).parent
 

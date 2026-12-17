@@ -1,9 +1,9 @@
 # PyInstaller spec: a self-contained one-folder bundle of the app, on Linux, Windows and macOS.
 # Run it through packaging/build.sh, build-windows.sh or build-macos.sh.
 #
-# TAPO_FFMPEG_BINARY: ffmpeg to put in the bundle's bin/ folder (Windows, macOS; the Linux
+# CORUJA_FFMPEG_BINARY: ffmpeg to put in the bundle's bin/ folder (Windows, macOS; the Linux
 #                     script adds it after PyInstaller).
-# TAPO_ICON:          .ico (Windows) or .icns (macOS) application icon.
+# CORUJA_ICON:          .ico (Windows) or .icns (macOS) application icon.
 import os
 import re
 import sys
@@ -13,8 +13,8 @@ from PyInstaller.utils.hooks import collect_submodules, copy_metadata
 
 ROOT = Path(SPECPATH).parent
 SRC = ROOT / "src"
-DATA = SRC / "tapo_c200" / "data"
-INIT = (SRC / "tapo_c200" / "__init__.py").read_text()
+DATA = SRC / "coruja" / "data"
+INIT = (SRC / "coruja" / "__init__.py").read_text()
 VERSION = re.search(r'__version__ = "(.+)"', INIT).group(1)
 APP_ID = re.search(r'APP_ID = "(.+)"', INIT).group(1)
 
@@ -23,10 +23,10 @@ WINDOWS = sys.platform == "win32"
 MACOS = sys.platform == "darwin"
 
 datas = [
-    (str(DATA / "models" / "yamnet.npz"), "tapo_c200/data/models"),
-    (str(DATA / "icon.svg"), "tapo_c200/data"),
-    (str(DATA / "sounds" / "alert.wav"), "tapo_c200/data/sounds"),
-    (str(DATA / "sounds" / "chime.wav"), "tapo_c200/data/sounds"),
+    (str(DATA / "models" / "yamnet.npz"), "coruja/data/models"),
+    (str(DATA / "icon.svg"), "coruja/data"),
+    (str(DATA / "sounds" / "alert.wav"), "coruja/data/sounds"),
+    (str(DATA / "sounds" / "chime.wav"), "coruja/data/sounds"),
 ]
 datas += copy_metadata("keyring")          # keyring finds its backends through entry points
 
@@ -38,7 +38,7 @@ if WINDOWS:
 
 binaries = []
 
-ffmpeg = os.environ.get("TAPO_FFMPEG_BINARY")
+ffmpeg = os.environ.get("CORUJA_FFMPEG_BINARY")
 if ffmpeg:
     binaries.append((ffmpeg, "bin"))
     # Licenses ship inside the bundle (the Linux script copies them next to it instead).
@@ -95,29 +95,29 @@ def _keep(entry):
 
 
 a.binaries = [entry for entry in a.binaries if _keep(entry)]
-icon = os.environ.get("TAPO_ICON")
+icon = os.environ.get("CORUJA_ICON")
 pyz = PYZ(a.pure)
 exe = EXE(
     pyz, a.scripts, [],
     exclude_binaries=True,
-    name="tapo-c200",
+    name="coruja",
     console=False,
     strip=False,
     upx=False,
     icon=icon if icon and not LINUX else None,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="tapo-c200", strip=False, upx=False)
+coll = COLLECT(exe, a.binaries, a.datas, name="coruja", strip=False, upx=False)
 
 if MACOS:
     app = BUNDLE(
         coll,
-        name="Tapo C200.app",
+        name="Coruja.app",
         icon=icon,
         bundle_identifier=APP_ID,
         version=VERSION,
         info_plist={
-            "CFBundleName": "Tapo C200",
-            "CFBundleDisplayName": "Tapo C200",
+            "CFBundleName": "Coruja",
+            "CFBundleDisplayName": "Coruja",
             "CFBundleShortVersionString": VERSION,
             "CFBundleVersion": VERSION,
             "LSMinimumSystemVersion": "14.0",  # PySide6 6.12
@@ -126,7 +126,7 @@ if MACOS:
             "NSHumanReadableCopyright": "MIT License",
             # macOS 15+ asks before an app talks to devices on the local network.
             "NSLocalNetworkUsageDescription": (
-                "Tapo C200 connects to your camera on the local network to show its video "
+                "Coruja connects to your camera on the local network to show its video "
                 "and control it."
             ),
         },

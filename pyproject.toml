@@ -1,7 +1,7 @@
 [project]
-name = "tapo-c200"
+name = "coruja"
 dynamic = ["version"]
-description = "Desktop app to view and control a TP-Link Tapo C200 camera"
+description = "Coruja: watch and control a TP-Link Tapo C200 camera on your desktop (unofficial)"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -12,6 +12,8 @@ classifiers = [
     "Environment :: X11 Applications :: Qt",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
     "Programming Language :: Python :: 3",
     "Topic :: Multimedia :: Video :: Display",
 ]
@@ -24,11 +26,11 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/marcio-goveia/tapo-c200"
-Issues = "https://github.com/marcio-goveia/tapo-c200/issues"
+Homepage = "https://github.com/marcio-goveia/coruja"
+Issues = "https://github.com/marcio-goveia/coruja/issues"
 
 [project.gui-scripts]
-tapo-c200 = "tapo_c200.app:main"
+coruja = "coruja.app:main"
 
 [dependency-groups]
 dev = [
@@ -46,10 +48,10 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
-path = "src/tapo_c200/__init__.py"
+path = "src/coruja/__init__.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/tapo_c200"]
+packages = ["src/coruja"]
 
 [tool.uv]
 # cryptography (pulled in by pytapo) stopped publishing Intel Mac wheels after 48.
@@ -82,7 +84,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"src/tapo_c200/i18n.py" = ["E501"]  # translation table: one string per line
+"src/coruja/i18n.py" = ["E501"]  # translation table: one string per line
 
 [tool.mypy]
 python_version = "3.10"

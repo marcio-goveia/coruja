@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check that the tag matches the app version
         run: |
-          version="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/tapo_c200/__init__.py)"
+          version="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/coruja/__init__.py)"
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
           fi
@@ -48,8 +48,8 @@ jobs:
           flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//26.08
       - name: Validate desktop entry and AppStream metadata
         run: |
-          desktop-file-validate packaging/io.github.marcio_goveia.TapoC200.desktop
-          appstreamcli validate --no-net packaging/io.github.marcio_goveia.TapoC200.metainfo.xml
+          desktop-file-validate packaging/io.github.marcio_goveia.Coruja.desktop
+          appstreamcli validate --no-net packaging/io.github.marcio_goveia.Coruja.metainfo.xml
       - uses: actions/cache@v6
         with:
           path: packaging/build/ffmpeg
@@ -152,4 +152,4 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Tapo C200 ${GITHUB_REF_NAME#v}" --notes-file notes.md
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Coruja ${GITHUB_REF_NAME#v}" --notes-file notes.md

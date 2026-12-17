@@ -1,19 +1,19 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: tapo-c200
-Source: https://github.com/marcio-goveia/tapo-c200
+Upstream-Name: coruja
+Source: https://github.com/marcio-goveia/coruja
 
 Files: *
 Copyright: 2026 Marcio Goveia
 License: MIT
 
-Files: opt/tapo-c200/bin/ffmpeg
+Files: opt/coruja/bin/ffmpeg
 Copyright: the FFmpeg developers
 License: LGPL-2.1+
- Minimal build, see /opt/tapo-c200/licenses/.
+ Minimal build, see /opt/coruja/licenses/.
 
-Files: opt/tapo-c200/_internal/tapo_c200/models/yamnet.tflite
+Files: opt/coruja/_internal/coruja/data/models/yamnet.npz
 Copyright: Google LLC
 License: Apache-2.0
 
 License: MIT
- See /opt/tapo-c200/licenses/LICENSE.
+ See /opt/coruja/licenses/LICENSE.

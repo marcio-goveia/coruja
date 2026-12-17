@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from tapo_c200.alerts import AlertManager
-from tapo_c200.config import Config
+from coruja.alerts import AlertManager
+from coruja.config import Config
 
 
 class Clock:

@@ -25,7 +25,7 @@ class TrayIcon(QSystemTrayIcon):
 
     def __init__(self, icon: QIcon, parent: QObject | None = None):
         super().__init__(icon, parent)
-        self.setToolTip("Tapo C200")
+        self.setToolTip("Coruja")
 
         menu = QMenu()
         self.window_action = self._action(menu, tr("Show window"), self.toggle_window_requested.emit)
@@ -67,7 +67,7 @@ class TrayIcon(QSystemTrayIcon):
 
     def set_recording(self, recording: bool) -> None:
         self.record_action.setText(tr("Stop recording") if recording else tr("Start recording"))
-        self.setToolTip(f"Tapo C200 — {tr('Recording…')}" if recording else "Tapo C200")
+        self.setToolTip(f"Coruja — {tr('Recording…')}" if recording else "Coruja")
 
     @staticmethod
     def _sync(action: QAction, checked: bool) -> None:

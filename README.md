@@ -1,4 +1,4 @@
-# Tapo C200 Control
+# Coruja
 
 *[Leia em português](#português)*
 
@@ -19,7 +19,7 @@ Brazilian Portuguese.
   - **Baby crying**: on-device AI (YAMNet) on the camera audio; nothing is sent to the cloud
     (not available on Intel Macs)
   - sensitivity, alert sound, minimum interval between alerts and event history
-- Snapshots (`Pictures/Tapo`) and recordings without re-encoding (`Videos/Tapo`, `Movies/Tapo`
+- Snapshots (`Pictures/Coruja`) and recordings without re-encoding (`Videos/Coruja`, `Movies/Coruja`
   on macOS) in your user folders, whatever their name in your language
 - Motor calibration and camera reboot
 - Interface language: English, Español, Português (Brasil) or the system default (⚙ Settings)
@@ -29,19 +29,19 @@ Brazilian Portuguese.
 ## Installation
 
 Download the package for your system from the
-[Releases](https://github.com/marcio-goveia/tapo-c200/releases) page. All of them are
+[Releases](https://github.com/marcio-goveia/coruja/releases) page. All of them are
 self-contained: Python, Qt and a minimal ffmpeg are included.
 
 | System | Package | How to install |
 |---|---|---|
-| Windows 10/11 (x64) | `tapo-c200-<version>-windows-x64-setup.exe` | run it; installs for your user only, no administrator rights needed |
-| Windows, portable | `tapo-c200-<version>-windows-x64-portable.zip` | extract and run `tapo-c200\tapo-c200.exe` |
-| macOS 14+, Apple Silicon | `tapo-c200-<version>-macos-arm64.dmg` | open it and drag **Tapo C200** to Applications |
-| macOS 14+, Intel | `tapo-c200-<version>-macos-x86_64.dmg` | same; crying alerts are not available on Intel Macs |
-| Ubuntu, Zorin OS, Mint, Debian | `tapo-c200_<version>_amd64.deb` | `sudo apt install ./tapo-c200_<version>_amd64.deb` |
-| Linux | `Tapo_C200-<version>-x86_64.AppImage` | `chmod +x` the file and run it |
-| Linux | `tapo-c200-<version>-x86_64.flatpak` | `flatpak install --user ./tapo-c200-<version>-x86_64.flatpak` (pulls the Freedesktop runtime from Flathub) |
-| Linux | `tapo-c200-<version>-x86_64.tar.gz` | extract, then run `./app/tapo-c200`, or `./install.sh` to add it to the menu (no root) |
+| Windows 10/11 (x64) | `coruja-<version>-windows-x64-setup.exe` | run it; installs for your user only, no administrator rights needed |
+| Windows, portable | `coruja-<version>-windows-x64-portable.zip` | extract and run `coruja\coruja.exe` |
+| macOS 14+, Apple Silicon | `coruja-<version>-macos-arm64.dmg` | open it and drag **Coruja** to Applications |
+| macOS 14+, Intel | `coruja-<version>-macos-x86_64.dmg` | same; crying alerts are not available on Intel Macs |
+| Ubuntu, Zorin OS, Mint, Debian | `coruja_<version>_amd64.deb` | `sudo apt install ./coruja_<version>_amd64.deb` |
+| Linux | `Coruja-<version>-x86_64.AppImage` | `chmod +x` the file and run it |
+| Linux | `coruja-<version>-x86_64.flatpak` | `flatpak install --user ./coruja-<version>-x86_64.flatpak` (pulls the Freedesktop runtime from Flathub) |
+| Linux | `coruja-<version>-x86_64.tar.gz` | extract, then run `./app/coruja`, or `./install.sh` to add it to the menu (no root) |
 
 The Linux `.deb`, AppImage and `.tar.gz` need an x86_64 distribution with glibc 2.39 or newer
 (Ubuntu 24.04+ / Zorin OS 18, Debian 13+, Fedora 40+…); the Flatpak runs on any distribution.
@@ -54,12 +54,12 @@ release page if you want to be sure it is the published file.
 
 - **Windows (SmartScreen):** if "Windows protected your PC" appears, click **More info**, then
   **Run anyway**. This is needed only once, for the installer. To check the file first:
-  `Get-FileHash .\tapo-c200-<version>-windows-x64-setup.exe` in PowerShell.
+  `Get-FileHash .\coruja-<version>-windows-x64-setup.exe` in PowerShell.
 - **macOS (Gatekeeper):** after dragging the app to Applications, open it once; macOS says it
   cannot verify the developer. Then open **System Settings › Privacy & Security**, scroll to
-  the message about "Tapo C200" and click **Open Anyway** (then **Open**). On macOS 14 you can
+  the message about "Coruja" and click **Open Anyway** (then **Open**). On macOS 14 you can
   instead right-click (Control-click) the app in Applications and choose **Open**. Or, in
-  Terminal: `xattr -dr com.apple.quarantine "/Applications/Tapo C200.app"`.
+  Terminal: `xattr -dr com.apple.quarantine "/Applications/Coruja.app"`.
   On macOS 15 and newer the app also asks for permission to **find devices on your local
   network**: allow it, or it cannot reach the camera (you can change it later in
   System Settings › Privacy & Security › Local Network).
@@ -68,10 +68,10 @@ release page if you want to be sure it is the published file.
 
 | System | Settings | Cache, log |
 |---|---|---|
-| Linux | `~/.config/tapo-c200/` | `~/.cache/tapo-c200/`, `~/.local/state/tapo-c200/` |
-| Linux, Flatpak | `~/.var/app/io.github.marcio_goveia.TapoC200/` | same folder |
-| Windows | `%LOCALAPPDATA%\tapo-c200\` | same folder |
-| macOS | `~/Library/Application Support/tapo-c200/` | `~/Library/Caches/tapo-c200/`, `…/Application Support/tapo-c200/logs/` |
+| Linux | `~/.config/coruja/` | `~/.cache/coruja/`, `~/.local/state/coruja/` |
+| Linux, Flatpak | `~/.var/app/io.github.marcio_goveia.Coruja/` | same folder |
+| Windows | `%LOCALAPPDATA%\coruja\` | same folder |
+| macOS | `~/Library/Application Support/coruja/` | `~/Library/Caches/coruja/`, `…/Application Support/coruja/logs/` |
 
 ## Running from source
 
@@ -81,10 +81,10 @@ libnotify, for notifications with the event photo).
 
     ./run.sh               # Linux/macOS: runs the app (sets up the environment on first run)
     ./run.sh --debug       # verbose log, also written to the log folder (see above)
-    ./install.sh           # Linux: adds "Tapo C200" to the applications menu
-    uv run tapo-c200       # any system, Windows included
+    ./install.sh           # Linux: adds "Coruja" to the applications menu
+    uv run coruja       # any system, Windows included
 
-`TAPO_FFMPEG=/path/to/ffmpeg` uses a specific ffmpeg; `TAPO_DATA_DIR=<folder>` keeps
+`CORUJA_FFMPEG=/path/to/ffmpeg` uses a specific ffmpeg; `CORUJA_DATA_DIR=<folder>` keeps
 settings, cache and log in that folder (portable use, tests).
 
 ## Development
@@ -100,7 +100,7 @@ Windows, macOS (Apple Silicon) and macOS (Intel).
     uv run ruff format .        # format
     uv run mypy                 # type check
 
-Code layout (`src/tapo_c200/`):
+Code layout (`src/coruja/`):
 
 | Module | Role |
 |---|---|
@@ -115,8 +115,8 @@ Code layout (`src/tapo_c200/`):
 
 ## Releasing
 
-1. Update `__version__` in `src/tapo_c200/__init__.py`, the `<releases>` entry in
-   `packaging/io.github.marcio_goveia.TapoC200.metainfo.xml` and `CHANGELOG.md`.
+1. Update `__version__` in `src/coruja/__init__.py`, the `<releases>` entry in
+   `packaging/io.github.marcio_goveia.Coruja.metainfo.xml` and `CHANGELOG.md`.
 2. Optionally run the **Release** workflow by hand (Actions › Release › Run workflow): it
    builds and self-tests every package without publishing anything.
 3. Push a tag `vX.Y.Z`: the release workflow builds the Linux packages on Ubuntu 24.04, the
@@ -154,7 +154,7 @@ Too many failed login attempts make the camera block local access for about 30 m
 ## Wayland (Linux)
 
 On GNOME/Wayland the app runs through XWayland so the PiP window can stay on top.
-To force native Wayland (PiP will not stay on top): `TAPO_WAYLAND=1 ./run.sh`.
+To force native Wayland (PiP will not stay on top): `CORUJA_WAYLAND=1 ./run.sh`.
 
 ## Technical notes
 
@@ -164,7 +164,7 @@ MPEG-TS feed used for recording. The last two reach the app over loopback TCP co
 (127.0.0.1, a random port, one connection each), which work the same on every system.
 
 The camera does not publish baby-cry events on the local network (only to the Tapo cloud/app),
-so detection runs locally with the YAMNet model (`src/tapo_c200/data/models/yamnet.tflite`)
+so detection runs locally with the YAMNet model (`src/coruja/data/models/yamnet.tflite`)
 and Google's LiteRT runtime. LiteRT has no build for Intel Macs, so the option is disabled there.
 
 Notifications: on Linux the app uses `notify-send` when it is installed (it shows the event
@@ -173,7 +173,7 @@ system tray notifications (Windows notifications, macOS Notification Center).
 
 ## License
 
-Code under the [MIT License](LICENSE). The model `src/tapo_c200/data/models/yamnet.tflite` is Google's
+Code under the [MIT License](LICENSE). The model `src/coruja/data/models/yamnet.tflite` is Google's
 YAMNet, distributed under the Apache 2.0 License.
 
 ---
@@ -193,20 +193,20 @@ que pode continuar rodando ao fechar a janela (as duas opções podem ser deslig
 ⚙ Configurar).
 
 **Instalação:** baixe o pacote do seu sistema na página de
-[Releases](https://github.com/marcio-goveia/tapo-c200/releases). Todos já trazem Python, Qt e
+[Releases](https://github.com/marcio-goveia/coruja/releases). Todos já trazem Python, Qt e
 um ffmpeg mínimo.
 
-- **Windows 10/11 (x64):** `tapo-c200-<versão>-windows-x64-setup.exe` (instala só para o seu
+- **Windows 10/11 (x64):** `coruja-<versão>-windows-x64-setup.exe` (instala só para o seu
   usuário, sem pedir administrador) ou o `.zip` portátil (extraia e rode
-  `tapo-c200\tapo-c200.exe`).
-- **macOS 14+:** `tapo-c200-<versão>-macos-arm64.dmg` (Apple Silicon) ou `…-macos-x86_64.dmg`
-  (Intel); abra e arraste o **Tapo C200** para Aplicativos.
+  `coruja\coruja.exe`).
+- **macOS 14+:** `coruja-<versão>-macos-arm64.dmg` (Apple Silicon) ou `…-macos-x86_64.dmg`
+  (Intel); abra e arraste o **Coruja** para Aplicativos.
 - **Linux** (x86_64, glibc 2.39+: Ubuntu 24.04+ / Zorin OS 18, Debian 13+, Fedora 40+…; o
   Flatpak roda em qualquer distribuição):
-  - `.deb`: `sudo apt install ./tapo-c200_<versão>_amd64.deb`
-  - AppImage: `chmod +x Tapo_C200-<versão>-x86_64.AppImage` e execute
-  - Flatpak: `flatpak install --user ./tapo-c200-<versão>-x86_64.flatpak`
-  - `.tar.gz`: extraia e rode `./app/tapo-c200`, ou `./install.sh` para criar o atalho no menu
+  - `.deb`: `sudo apt install ./coruja_<versão>_amd64.deb`
+  - AppImage: `chmod +x Coruja-<versão>-x86_64.AppImage` e execute
+  - Flatpak: `flatpak install --user ./coruja-<versão>-x86_64.flatpak`
+  - `.tar.gz`: extraia e rode `./app/coruja`, ou `./install.sh` para criar o atalho no menu
 
 **Primeira execução no Windows e no macOS (app sem assinatura):** os pacotes ainda não são
 assinados com certificado de desenvolvedor, então o sistema avisa na primeira vez. Se quiser,
@@ -217,25 +217,25 @@ confira o arquivo com o `SHA256SUMS` da página da release.
   instalador.
 - **macOS (Gatekeeper):** depois de arrastar o app para Aplicativos, abra-o uma vez; o macOS
   diz que não pode verificar o desenvolvedor. Vá em **Ajustes do Sistema › Privacidade e
-  Segurança**, role até a mensagem sobre o "Tapo C200" e clique em **Abrir Mesmo Assim**
+  Segurança**, role até a mensagem sobre o "Coruja" e clique em **Abrir Mesmo Assim**
   (depois **Abrir**). No macOS 14 também dá para clicar com o botão direito (Control-clique)
   no app em Aplicativos e escolher **Abrir**. Ou, no Terminal:
-  `xattr -dr com.apple.quarantine "/Applications/Tapo C200.app"`.
+  `xattr -dr com.apple.quarantine "/Applications/Coruja.app"`.
   No macOS 15 ou mais novo o app também pede permissão para **encontrar dispositivos na rede
   local**: permita, senão ele não alcança a câmera (dá para mudar depois em Ajustes do Sistema
   › Privacidade e Segurança › Rede Local).
 
-**Onde ficam as configurações:** Linux `~/.config/tapo-c200/` (Flatpak:
-`~/.var/app/io.github.marcio_goveia.TapoC200/`), Windows `%LOCALAPPDATA%\tapo-c200\`, macOS
-`~/Library/Application Support/tapo-c200/`. As senhas ficam no chaveiro do sistema
+**Onde ficam as configurações:** Linux `~/.config/coruja/` (Flatpak:
+`~/.var/app/io.github.marcio_goveia.Coruja/`), Windows `%LOCALAPPDATA%\coruja\`, macOS
+`~/Library/Application Support/coruja/`. As senhas ficam no chaveiro do sistema
 (GNOME Keyring/KWallet, Gerenciador de Credenciais do Windows, Chaves do macOS).
 
 **Rodar a partir do código** (requer Python 3.10+ e `ffmpeg` no `PATH`; no Linux também o
 `notify-send`, para notificações com a foto do evento):
 
     ./run.sh               # Linux/macOS: executa (cria o .venv na 1ª vez)
-    ./install.sh           # Linux: adiciona "Tapo C200" ao menu de aplicativos
-    uv run tapo-c200       # qualquer sistema, inclusive Windows
+    ./install.sh           # Linux: adiciona "Coruja" ao menu de aplicativos
+    uv run coruja       # qualquer sistema, inclusive Windows
 
 **Desenvolvimento e pacotes:** `uv sync`, `uv run pytest`, `packaging/build.sh` (Linux),
 `packaging/build-macos.sh` e `packaging/build-windows.sh`; os testes rodam no CI em Linux,
@@ -252,7 +252,7 @@ Windows e macOS, e cada tag `vX.Y.Z` gera e testa todos os pacotes. Detalhes nas
 - Muitas tentativas de login erradas bloqueiam o acesso local por cerca de 30 minutos.
 
 **Wayland (Linux):** o app roda via XWayland para o PiP ficar sempre no topo. Para usar Wayland
-nativo (sem "sempre no topo"): `TAPO_WAYLAND=1 ./run.sh`.
+nativo (sem "sempre no topo"): `CORUJA_WAYLAND=1 ./run.sh`.
 
 **Licença:** código sob a [licença MIT](LICENSE); o modelo YAMNet é do Google, sob a licença
 Apache 2.0.

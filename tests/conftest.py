@@ -14,9 +14,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 @pytest.fixture(autouse=True)
 def isolated_home(tmp_path, monkeypatch):
     """App folders under tmp_path, an in-memory keyring and a known ffmpeg."""
-    monkeypatch.setenv("TAPO_DATA_DIR", str(tmp_path / "app-data"))
-    # TAPO_TEST_FFMPEG: run the app code against another ffmpeg (e.g. the one we ship).
-    monkeypatch.setenv("TAPO_FFMPEG", os.environ.get("TAPO_TEST_FFMPEG") or find_ffmpeg())
+    monkeypatch.setenv("CORUJA_DATA_DIR", str(tmp_path / "app-data"))
+    # CORUJA_TEST_FFMPEG: run the app code against another ffmpeg (e.g. the one we ship).
+    monkeypatch.setenv("CORUJA_FFMPEG", os.environ.get("CORUJA_TEST_FFMPEG") or find_ffmpeg())
     secrets: dict[tuple[str, str], str] = {}
 
     import keyring

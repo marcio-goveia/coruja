@@ -5,8 +5,8 @@ import numpy as np
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QSystemTrayIcon
 
-from tapo_c200 import notifications
-from tapo_c200.notifications import Notifier, save_event_snapshot
+from coruja import notifications
+from coruja.notifications import Notifier, save_event_snapshot
 
 
 class FakeTray:
@@ -27,7 +27,7 @@ def test_notify_send_on_linux(qtbot, monkeypatch):
     notifier = Notifier(QIcon(), app_icon_name="app-id", use_notify_send=True)
     notifier.notify("Title", "Body", "/tmp/photo.jpg", urgent=True, play_sound=False)
     assert commands == [
-        ["notify-send", "-a", "Tapo C200", "-u", "critical", "-i", "/tmp/photo.jpg", "Title", "Body"]
+        ["notify-send", "-a", "Coruja", "-u", "critical", "-i", "/tmp/photo.jpg", "Title", "Body"]
     ]
 
 

@@ -269,9 +269,9 @@ _TABLE = [
     ),
     ("Notification test", "Teste de notificação", "Prueba de notificación"),
     (
-        "Tapo C200 notifications are working.",
-        "As notificações do Tapo C200 estão funcionando.",
-        "Las notificaciones de Tapo C200 funcionan.",
+        "Coruja notifications are working.",
+        "As notificações do Coruja estão funcionando.",
+        "Las notificaciones de Coruja funcionan.",
     ),
     # motion events / cry detector
     ("Watching for motion", "Monitorando movimento", "Vigilando movimiento"),
