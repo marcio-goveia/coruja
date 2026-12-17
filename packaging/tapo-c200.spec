@@ -9,9 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-from PyInstaller.utils.hooks import (
-    collect_data_files, collect_dynamic_libs, collect_submodules, copy_metadata,
-)
+from PyInstaller.utils.hooks import collect_submodules, copy_metadata
 
 ROOT = Path(SPECPATH).parent
 SRC = ROOT / "src"
@@ -25,7 +23,7 @@ WINDOWS = sys.platform == "win32"
 MACOS = sys.platform == "darwin"
 
 datas = [
-    (str(DATA / "models" / "yamnet.tflite"), "tapo_c200/data/models"),
+    (str(DATA / "models" / "yamnet.npz"), "tapo_c200/data/models"),
     (str(DATA / "icon.svg"), "tapo_c200/data"),
     (str(DATA / "sounds" / "alert.wav"), "tapo_c200/data/sounds"),
     (str(DATA / "sounds" / "chime.wav"), "tapo_c200/data/sounds"),
@@ -39,13 +37,6 @@ if WINDOWS:
     hiddenimports += collect_submodules("win32ctypes")  # keyring's Windows Credential Manager
 
 binaries = []
-try:  # LiteRT has no build for Intel Macs: crying detection is off there.
-    datas += collect_data_files("ai_edge_litert")
-    hiddenimports += collect_submodules("ai_edge_litert")
-    binaries += collect_dynamic_libs("ai_edge_litert")
-except Exception:
-    if not (MACOS and os.uname().machine == "x86_64"):
-        raise
 
 ffmpeg = os.environ.get("TAPO_FFMPEG_BINARY")
 if ffmpeg:

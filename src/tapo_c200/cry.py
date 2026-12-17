@@ -1,25 +1,23 @@
-"""On-device baby-cry detection with the YAMNet audio classifier (LiteRT)."""
+"""On-device baby-cry detection with the YAMNet audio classifier (see yamnet.py)."""
 
 import contextlib
-import importlib.util
+import functools
 import logging
-import platform
 import queue
 import threading
-import zipfile
 from collections import deque
-from typing import Any
 
 import numpy as np
 from PySide6.QtCore import QObject, Signal
 
 from .i18n import tr
-from .resources import IS_MACOS, MODEL_PATH
+from .resources import MODEL_PATH
 from .stream import AUDIO_RATE
+from .yamnet import WINDOW_SAMPLES, YamNet
 
 log = logging.getLogger(__name__)
 
-YAMNET_WINDOW = 15600  # 0.975 s at 16 kHz
+YAMNET_WINDOW = WINDOW_SAMPLES  # 0.975 s at 16 kHz
 HOP_SAMPLES = AUDIO_RATE // 2  # classify every 0.5 s
 CRY_CLASSES = ("Baby cry, infant cry", "Crying, sobbing")
 
@@ -29,26 +27,16 @@ CRY_HITS_REQUIRED = 2  # positive windows ...
 CRY_HITS_WINDOW = 4  # ... among the last N windows
 
 
-# LiteRT (TensorFlow Lite) has no build for Intel Macs: crying detection is off there.
-RUNTIME_SUPPORTED = not (IS_MACOS and platform.machine() == "x86_64")
+@functools.cache
+def load_model() -> YamNet:
+    """The YAMNet model (loaded once: about 15 MB of weights in memory)."""
+    return YamNet(MODEL_PATH)
 
 
-def runtime_available() -> bool:
-    return importlib.util.find_spec("ai_edge_litert") is not None
-
-
-def load_labels() -> list[str]:
-    """YAMNet class names (stored in the zip appended to the .tflite file)."""
-    with zipfile.ZipFile(MODEL_PATH) as archive:
-        return archive.read("yamnet_label_list.txt").decode().splitlines()
-
-
-def load_interpreter(num_threads: int = 1) -> Any:
-    from ai_edge_litert.interpreter import Interpreter
-
-    interpreter = Interpreter(model_path=str(MODEL_PATH), num_threads=num_threads)
-    interpreter.allocate_tensors()
-    return interpreter
+def crying_score(model: YamNet, waveform: np.ndarray) -> float:
+    """Highest score of the crying classes for one window of 16 kHz audio in [-1, 1]."""
+    scores = model(waveform)
+    return float(max(scores[model.labels.index(name)] for name in CRY_CLASSES))
 
 
 class HitVoter:
@@ -105,12 +93,8 @@ class CryDetector(QObject):
 
     def _run(self) -> None:
         try:
-            labels = load_labels()
-            classes = [labels.index(name) for name in CRY_CLASSES]
-            interpreter = load_interpreter()
-            input_index = interpreter.get_input_details()[0]["index"]
-            output_index = interpreter.get_output_details()[0]["index"]
-        except Exception as exc:  # missing runtime or model
+            model = load_model()
+        except Exception as exc:  # missing or broken model file
             log.exception("Cry detector unavailable")
             self._running = False
             self.error.emit(tr("Cry detector unavailable: {error}", error=exc))
@@ -131,10 +115,7 @@ class CryDetector(QObject):
                 continue
             new_samples = 0
 
-            interpreter.set_tensor(input_index, window)
-            interpreter.invoke()
-            scores = interpreter.get_tensor(output_index)[0]
-            value = float(max(scores[i] for i in classes))
+            value = crying_score(model, window)
             self.score.emit(value)
             if voter.add(value >= CRY_THRESHOLDS.get(self.sensitivity, 0.3)):
                 log.info("Crying detected (score %.2f)", value)

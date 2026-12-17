@@ -230,11 +230,6 @@ _TABLE = [
         "ffmpeg não encontrado: instale-o para ver o vídeo",
         "No se encontró ffmpeg: instálalo para ver el video",
     ),
-    (
-        "Crying detection is not available on this computer.",
-        "A detecção de choro não está disponível neste computador.",
-        "La detección de llanto no está disponible en este equipo.",
-    ),
     ("Connecting…", "Conectando…", "Conectando…"),
     ("Video saved to {path}", "Vídeo salvo em {path}", "Video guardado en {path}"),
     ("● Connected — {info}", "● Conectado — {info}", "● Conectado — {info}"),

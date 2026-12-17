@@ -135,7 +135,7 @@ class MainWindow(QMainWindow):
 
         self.control_tab = ControlTab(self.cfg.step_degrees)
         self._connect_control_tab()
-        self.alerts_tab = AlertsTab(self.cfg, cry_supported=self.alerts.cry_supported)
+        self.alerts_tab = AlertsTab(self.cfg)
         self.tabs = QTabWidget()
         self.tabs.addTab(self.control_tab, tr("Control"))
         self.tabs.addTab(self.alerts_tab, tr("Audio and alerts"))

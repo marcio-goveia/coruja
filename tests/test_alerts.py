@@ -60,7 +60,6 @@ def test_apply_starts_only_the_requested_detectors(setup, monkeypatch):
     cfg, manager, _clock = setup
     started: list[str] = []
     monkeypatch.setattr(manager.cry, "start", lambda: started.append("cry"))
-    manager.cry_supported = True  # also where the AI runtime is missing (Intel Macs)
     statuses: list[str] = []
     manager.motion_status.connect(statuses.append)
 
@@ -83,14 +82,4 @@ def test_cry_detector_waits_for_the_stream(setup, monkeypatch):
     monkeypatch.setattr(manager.cry, "start", lambda: started.append("cry"))
     cfg.notify_cry = True
     manager.apply(stream_active=False)
-    assert started == []
-
-
-def test_crying_alerts_stay_off_without_the_ai_runtime(setup, monkeypatch):
-    cfg, manager, _clock = setup
-    started: list[str] = []
-    monkeypatch.setattr(manager.cry, "start", lambda: started.append("cry"))
-    manager.cry_supported = False
-    cfg.notify_cry = True
-    manager.apply(stream_active=True)
     assert started == []

@@ -12,11 +12,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
 from PySide6.QtWidgets import QApplication
 
 from . import __version__
-from .cry import CRY_CLASSES, RUNTIME_SUPPORTED, load_interpreter, load_labels, runtime_available
-from .resources import ICON_PATH, IS_WINDOWS, MODEL_PATH, SOUNDS_DIR, ffmpeg_path
+from .cry import crying_score, load_model
+from .resources import ICON_PATH, IS_WINDOWS, SOUNDS_DIR, ffmpeg_path
+from .yamnet import WINDOW_SAMPLES
 
 # Everything stream.py asks ffmpeg for (a minimal build could lack some of it).
 FFMPEG_REQUIREMENTS = {
@@ -54,21 +56,12 @@ def _run(cmd: list[str]) -> str:
 
 
 def _check_ai(report: _Report) -> None:
-    labels_ok = MODEL_PATH.exists() and all(name in load_labels() for name in CRY_CLASSES)
-    report.check("yamnet model", labels_ok)
-    if not RUNTIME_SUPPORTED:
-        report.check(
-            "tflite runtime", True, f"not available on {platform.machine()} macOS (crying alerts off)"
-        )
-        return
-    if not runtime_available():
-        report.check("tflite runtime", False, "ai_edge_litert is missing")
-        return
+    """The crying model loads and gives a plausible answer (silence is not crying)."""
     try:
-        load_interpreter()
-        report.check("tflite runtime", True)
+        score = crying_score(load_model(), np.zeros(WINDOW_SAMPLES, np.float32))
+        report.check("yamnet model", 0 <= score < 0.1, f"silence scores {score:.3f}")
     except Exception as exc:
-        report.check("tflite runtime", False, str(exc))
+        report.check("yamnet model", False, str(exc))
 
 
 def _check_ffmpeg(report: _Report) -> None:

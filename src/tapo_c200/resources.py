@@ -13,7 +13,7 @@ from . import APP_SLUG
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 ICON_PATH = DATA_DIR / "icon.svg"
-MODEL_PATH = DATA_DIR / "models" / "yamnet.tflite"
+MODEL_PATH = DATA_DIR / "models" / "yamnet.npz"
 SOUNDS_DIR = DATA_DIR / "sounds"
 
 IS_LINUX = sys.platform.startswith("linux")

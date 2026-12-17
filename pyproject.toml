@@ -21,8 +21,6 @@ dependencies = [
     "numpy>=1.26",
     "requests>=2.31",
     "keyring>=24",
-    # No LiteRT build for Intel Macs: crying detection is off there.
-    "ai-edge-litert>=1.0; sys_platform != 'darwin' or platform_machine == 'arm64'",
 ]
 
 [project.urls]
@@ -99,7 +97,7 @@ warn_return_any = true
 no_implicit_reexport = true
 
 [[tool.mypy.overrides]]
-module = ["pytapo.*", "keyring.*", "ai_edge_litert.*", "imageio_ffmpeg.*"]
+module = ["pytapo.*", "keyring.*", "imageio_ffmpeg.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
