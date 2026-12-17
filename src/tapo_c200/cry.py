@@ -1,7 +1,9 @@
 """On-device baby-cry detection with the YAMNet audio classifier (LiteRT)."""
 
 import contextlib
+import importlib.util
 import logging
+import platform
 import queue
 import threading
 import zipfile
@@ -12,7 +14,7 @@ import numpy as np
 from PySide6.QtCore import QObject, Signal
 
 from .i18n import tr
-from .resources import MODEL_PATH
+from .resources import IS_MACOS, MODEL_PATH
 from .stream import AUDIO_RATE
 
 log = logging.getLogger(__name__)
@@ -25,6 +27,14 @@ CRY_CLASSES = ("Baby cry, infant cry", "Crying, sobbing")
 CRY_THRESHOLDS = {"high": 0.15, "medium": 0.30, "low": 0.50}
 CRY_HITS_REQUIRED = 2  # positive windows ...
 CRY_HITS_WINDOW = 4  # ... among the last N windows
+
+
+# LiteRT (TensorFlow Lite) has no build for Intel Macs: crying detection is off there.
+RUNTIME_SUPPORTED = not (IS_MACOS and platform.machine() == "x86_64")
+
+
+def runtime_available() -> bool:
+    return importlib.util.find_spec("ai_edge_litert") is not None
 
 
 def load_labels() -> list[str]:

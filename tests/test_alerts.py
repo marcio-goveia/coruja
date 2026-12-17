@@ -83,3 +83,13 @@ def test_cry_detector_waits_for_the_stream(setup, monkeypatch):
     cfg.notify_cry = True
     manager.apply(stream_active=False)
     assert started == []
+
+
+def test_crying_alerts_stay_off_without_the_ai_runtime(setup, monkeypatch):
+    cfg, manager, _clock = setup
+    started: list[str] = []
+    monkeypatch.setattr(manager.cry, "start", lambda: started.append("cry"))
+    manager.cry_supported = False
+    cfg.notify_cry = True
+    manager.apply(stream_active=True)
+    assert started == []

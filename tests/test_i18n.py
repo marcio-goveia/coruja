@@ -36,7 +36,7 @@ def _translated_literals() -> set[str]:
     }
     found = set()
     for path in SOURCE.rglob("*.py"):
-        for node in ast.walk(ast.parse(path.read_text())):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if not (isinstance(node, ast.Call) and getattr(node.func, "id", None) == "tr" and node.args):
                 continue
             argument = node.args[0]

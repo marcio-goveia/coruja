@@ -37,8 +37,9 @@ class AlertsTab(QWidget):
     alert_settings_changed = Signal()
     test_requested = Signal()
 
-    def __init__(self, cfg: Config, parent: QWidget | None = None):
+    def __init__(self, cfg: Config, cry_supported: bool = True, parent: QWidget | None = None):
         super().__init__(parent)
+        self.cry_supported = cry_supported
         self.setObjectName("tabpage")
         self.cfg = cfg
         layout = QVBoxLayout(self)
@@ -88,7 +89,11 @@ class AlertsTab(QWidget):
 
         self.notify_cry = QCheckBox(tr("Baby crying"))
         self.notify_cry.setChecked(cfg.notify_cry)
-        self.notify_cry.setToolTip(tr(i18n.CRY_TIP))
+        if self.cry_supported:
+            self.notify_cry.setToolTip(tr(i18n.CRY_TIP))
+        else:
+            self.notify_cry.setEnabled(False)
+            self.notify_cry.setToolTip(tr("Crying detection is not available on this computer."))
         layout.addWidget(self.notify_cry)
         cry_form = QFormLayout()
         cry_form.setContentsMargins(18, 0, 0, 0)
@@ -159,7 +164,7 @@ class AlertsTab(QWidget):
         cfg = self.cfg
         self.motion_source.setEnabled(cfg.notify_motion)
         self.motion_sensitivity.setEnabled(cfg.notify_motion and cfg.motion_source == "local")
-        self.cry_sensitivity.setEnabled(cfg.notify_cry)
+        self.cry_sensitivity.setEnabled(cfg.notify_cry and self.cry_supported)
 
     # ---------- changes from elsewhere (tray, shortcuts) and status
     def toggle_audio(self) -> None:

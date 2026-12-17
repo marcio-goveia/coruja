@@ -1,5 +1,6 @@
 """Shared fixtures: an isolated home (config, cache, keyring) and offscreen Qt."""
 
+import functools
 import os
 import shutil
 import subprocess
@@ -12,9 +13,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 @pytest.fixture(autouse=True)
 def isolated_home(tmp_path, monkeypatch):
-    """Config, cache and state folders under tmp_path; an in-memory keyring."""
-    for variable in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"):
-        monkeypatch.setenv(variable, str(tmp_path / variable.lower()))
+    """App folders under tmp_path, an in-memory keyring and a known ffmpeg."""
+    monkeypatch.setenv("TAPO_DATA_DIR", str(tmp_path / "app-data"))
+    # TAPO_TEST_FFMPEG: run the app code against another ffmpeg (e.g. the one we ship).
+    monkeypatch.setenv("TAPO_FFMPEG", os.environ.get("TAPO_TEST_FFMPEG") or find_ffmpeg())
     secrets: dict[tuple[str, str], str] = {}
 
     import keyring
@@ -24,11 +26,18 @@ def isolated_home(tmp_path, monkeypatch):
         keyring, "set_password", lambda service, name, value: secrets.update({(service, name): value})
     )
     monkeypatch.setattr(keyring, "delete_password", lambda service, name: secrets.pop((service, name)))
-
-    from tapo_c200 import notifications
-
-    monkeypatch.setattr(notifications, "SNAPSHOT_DIR", tmp_path / "snapshots")
     return secrets
+
+
+@functools.cache
+def find_ffmpeg() -> str:
+    """ffmpeg for test media: the system one, or imageio-ffmpeg's (all OSes, with H.264)."""
+    system = shutil.which("ffmpeg")
+    if system:
+        return system
+    import imageio_ffmpeg
+
+    return str(imageio_ffmpeg.get_ffmpeg_exe())
 
 
 class FakeNotifier:
@@ -51,9 +60,7 @@ def notifier():
 @pytest.fixture(scope="session")
 def test_video(tmp_path_factory) -> Path:
     """6 s of 1280x720 H.264 + G.711 A-law audio at 8 kHz, like the camera sends."""
-    ffmpeg = shutil.which("ffmpeg")
-    if not ffmpeg:
-        pytest.skip("ffmpeg not installed")
+    ffmpeg = find_ffmpeg()
     path = tmp_path_factory.mktemp("media") / "camera.mov"
     result = subprocess.run(
         [

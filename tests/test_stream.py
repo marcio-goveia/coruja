@@ -1,6 +1,6 @@
 """The single-connection ffmpeg pipeline, fed from a local file instead of the camera."""
 
-import shutil
+import os
 import subprocess
 
 from tapo_c200.stream import AUDIO_RATE, CameraStream
@@ -30,15 +30,16 @@ def test_video_audio_and_recording(qtbot, test_video, tmp_path):
     assert saved == [str(tmp_path / "clip.mp4")]
     assert not (tmp_path / "clip.ts").exists()
 
-    ffprobe = shutil.which("ffprobe")
-    if ffprobe:
-        probe = subprocess.run(
-            [ffprobe, "-v", "error", "-show_entries", "stream=codec_name", "-of", "csv=p=0", saved[0]],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        assert probe.stdout.split() == ["h264", "aac"]
+    # The recording holds the camera's H.264 video and AAC audio (checked with the app's ffmpeg).
+    probe = subprocess.run(
+        [os.environ["TAPO_FFMPEG"], "-hide_banner", "-i", saved[0]],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    assert "Video: h264" in probe.stderr
+    assert "Audio: aac" in probe.stderr
 
 
 def test_reconnects_after_a_missing_input(qtbot, tmp_path):
@@ -50,3 +51,39 @@ def test_reconnects_after_a_missing_input(qtbot, tmp_path):
         qtbot.waitUntil(lambda: any("Retrying" in m for m in messages), timeout=10000)
     finally:
         stream.stop()
+
+
+def test_local_receiver_accepts_one_connection():
+    import socket
+    import threading
+
+    from tapo_c200.stream import LocalReceiver
+
+    receiver = LocalReceiver()
+    host, port = receiver.url.removeprefix("tcp://").split(":")
+    assert host == "127.0.0.1"
+
+    def ffmpeg_like_writer():
+        with socket.create_connection((host, int(port))) as connection:
+            connection.sendall(b"audio")
+
+    threading.Thread(target=ffmpeg_like_writer).start()
+    connection = receiver.accept(lambda: True)
+    assert connection is not None
+    with connection:
+        data = b""
+        while chunk := connection.recv(16):
+            data += chunk
+    assert data == b"audio"
+    # The listener is closed after the first connection.
+    try:
+        socket.create_connection((host, int(port)), timeout=1).close()
+        raise AssertionError("a second connection was accepted")
+    except OSError:
+        pass
+
+
+def test_local_receiver_gives_up_when_ffmpeg_exits():
+    from tapo_c200.stream import LocalReceiver
+
+    assert LocalReceiver().accept(lambda: False) is None

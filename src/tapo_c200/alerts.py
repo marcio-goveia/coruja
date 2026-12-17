@@ -10,7 +10,7 @@ import numpy as np
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from .config import Config
-from .cry import CryDetector
+from .cry import RUNTIME_SUPPORTED, CryDetector, runtime_available
 from .i18n import tr
 from .motion import LocalMotionDetector
 from .notifications import Notifier, save_event_snapshot
@@ -62,6 +62,7 @@ class AlertManager(QObject):
         self._motion_timer.setInterval(LOCAL_MOTION_INTERVAL_MS)
         self._motion_timer.timeout.connect(lambda: self.local_motion.process(self._frame_source()))
 
+        self.cry_supported = RUNTIME_SUPPORTED and runtime_available()
         self.cry = CryDetector(self)
         self.cry.score.connect(self.cry_score)
         self.cry.detected.connect(lambda _score: self.raise_alert("cry"))
@@ -83,7 +84,7 @@ class AlertManager(QObject):
         self._stream_active = stream_active
         cfg = self.cfg
         self.cry.sensitivity = cfg.cry_sensitivity
-        if cfg.notify_cry and stream_active:
+        if cfg.notify_cry and stream_active and self.cry_supported:
             self.cry.start()
         else:
             self.cry.stop()

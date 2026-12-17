@@ -3,19 +3,22 @@
 The C200 accepts only one RTSP session per stream path, so one ffmpeg process
 feeds everything from a single connection:
 
-  * raw BGR video frames  -> stdout          (display, snapshots)
-  * 16 kHz mono PCM audio -> extra pipe      (playback, cry detection)
-  * MPEG-TS (H.264 copy + AAC) -> extra pipe (recording; discarded when idle)
+  * raw BGR video frames  -> stdout                (display, snapshots)
+  * 16 kHz mono PCM audio -> local TCP connection  (playback, cry detection)
+  * MPEG-TS (H.264 copy + AAC) -> local TCP connection (recording; discarded when idle)
+
+The two extra outputs use loopback TCP (127.0.0.1) rather than extra pipes because
+Windows cannot hand extra pipe descriptors to a child process.
 """
 
 import io
 import logging
-import os
 import re
-import shutil
+import socket
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import IO, BinaryIO, cast
 
@@ -24,6 +27,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QImage
 
 from .i18n import tr
+from .resources import IS_WINDOWS, ffmpeg_path
 
 log = logging.getLogger(__name__)
 
@@ -34,8 +38,50 @@ STALL_TIMEOUT_S = 10
 TS_PACKET_SIZE = 188
 
 
+# No console window for ffmpeg when the app runs as a GUI program on Windows.
+_POPEN_FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0) if IS_WINDOWS else 0
+
+
 def ffmpeg_available() -> bool:
-    return shutil.which("ffmpeg") is not None
+    return ffmpeg_path() is not None
+
+
+class LocalReceiver:
+    """One-connection TCP listener on 127.0.0.1 that ffmpeg writes one output to.
+
+    The OS picks a free port and only the first connection (ffmpeg's, made right after it
+    starts) is accepted; the listener is closed after that.
+    """
+
+    def __init__(self) -> None:
+        self._server = socket.create_server(("127.0.0.1", 0), backlog=1)
+        self._server.settimeout(0.5)
+        self.url = f"tcp://127.0.0.1:{self._server.getsockname()[1]}"
+
+    def accept(self, keep_waiting: Callable[[], bool]) -> socket.socket | None:
+        """Wait for ffmpeg to connect; None if it exits (or we stop) first."""
+        try:
+            while keep_waiting():
+                try:
+                    connection, _address = self._server.accept()
+                except TimeoutError:
+                    continue
+                connection.settimeout(None)
+                return connection
+            return None
+        finally:
+            self._server.close()
+
+    def close(self) -> None:
+        self._server.close()
+
+
+def _receive(connection: socket.socket, size: int) -> bytes:
+    """Next bytes from ffmpeg; b"" when it closed the connection or was killed."""
+    try:
+        return connection.recv(size)
+    except OSError:  # e.g. connection reset on Windows when ffmpeg is terminated
+        return b""
 
 
 class CameraStream(QObject):
@@ -48,6 +94,7 @@ class CameraStream(QObject):
     def __init__(self, url: str, realtime_input: bool = False, parent: QObject | None = None):
         super().__init__(parent)
         self.url = url
+        self.ffmpeg = ffmpeg_path() or "ffmpeg"
         self.width = self.height = 0  # detected from ffmpeg's stream info on connect
         self._size_known = threading.Event()
         self.realtime_input = realtime_input  # for local test files (-re)
@@ -86,9 +133,9 @@ class CameraStream(QObject):
             except subprocess.TimeoutExpired:
                 proc.kill()
 
-    def _build_command(self, audio_fd: int, ts_fd: int) -> list[str]:
+    def _build_command(self, audio_url: str, ts_url: str) -> list[str]:
         # "info" level so the input stream description (with the frame size) is printed.
-        cmd = ["ffmpeg", "-hide_banner", "-loglevel", "info", "-nostats", "-nostdin"]
+        cmd = [self.ffmpeg, "-hide_banner", "-loglevel", "info", "-nostats", "-nostdin"]
         if self.url.startswith("rtsp://"):
             cmd += [
                 "-rtsp_transport",
@@ -122,7 +169,7 @@ class CameraStream(QObject):
             str(AUDIO_RATE),
             "-f",
             "s16le",
-            f"pipe:{audio_fd}",
+            audio_url,
             # recording feed
             # (dump_extra repeats SPS/PPS at every keyframe so a recording can start
             # mid-stream and still be decodable)
@@ -140,7 +187,7 @@ class CameraStream(QObject):
             "48k",
             "-f",
             "mpegts",
-            f"pipe:{ts_fd}",
+            ts_url,
         ]
         return cmd
 
@@ -148,32 +195,32 @@ class CameraStream(QObject):
         backoff = 1.0
         while self._running:
             self.status.emit(tr("Connecting to the stream…"))
-            audio_r, audio_w = os.pipe()
-            ts_r, ts_w = os.pipe()
+            audio, ts = LocalReceiver(), LocalReceiver()
             try:
                 proc = subprocess.Popen(
-                    self._build_command(audio_w, ts_w),
+                    self._build_command(audio.url, ts.url),
+                    stdin=subprocess.DEVNULL,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
-                    pass_fds=(audio_w, ts_w),
                     bufsize=0,
+                    creationflags=_POPEN_FLAGS,
                 )
             except OSError as exc:
-                for fd in (audio_r, audio_w, ts_r, ts_w):
-                    os.close(fd)
+                audio.close()
+                ts.close()
                 log.error("Cannot start ffmpeg: %s", exc)
                 self.status.emit(tr("Failed to start ffmpeg: {error}", error=exc))
                 return
-            # The child owns the write ends now.
-            os.close(audio_w)
-            os.close(ts_w)
             self._proc = proc
+
+            def ffmpeg_running(proc: subprocess.Popen[bytes] = proc) -> bool:
+                return self._running and proc.poll() is None
 
             self._size_known.clear()
             readers = [
                 threading.Thread(target=self._read_stderr, args=(proc.stderr,), daemon=True),
-                threading.Thread(target=self._read_audio, args=(audio_r,), daemon=True),
-                threading.Thread(target=self._read_ts, args=(ts_r,), daemon=True),
+                threading.Thread(target=self._read_audio, args=(audio, ffmpeg_running), daemon=True),
+                threading.Thread(target=self._read_ts, args=(ts, ffmpeg_running), daemon=True),
             ]
             for reader in readers:
                 reader.start()
@@ -264,11 +311,14 @@ class CameraStream(QObject):
                 count, t0 = 0, time.monotonic()
         return got_any
 
-    def _read_audio(self, fd: int) -> None:
-        with os.fdopen(fd, "rb", buffering=0) as pipe:
+    def _read_audio(self, receiver: LocalReceiver, ffmpeg_running: Callable[[], bool]) -> None:
+        connection = receiver.accept(ffmpeg_running)
+        if connection is None:
+            return
+        with connection:
             pending = b""
             while True:
-                data = pipe.read(AUDIO_CHUNK_BYTES)
+                data = _receive(connection, AUDIO_CHUNK_BYTES)
                 if not data:
                     return
                 pending += data
@@ -276,11 +326,14 @@ class CameraStream(QObject):
                     self.audio_chunk.emit(pending[:AUDIO_CHUNK_BYTES])
                     pending = pending[AUDIO_CHUNK_BYTES:]
 
-    def _read_ts(self, fd: int) -> None:
+    def _read_ts(self, receiver: LocalReceiver, ffmpeg_running: Callable[[], bool]) -> None:
+        connection = receiver.accept(ffmpeg_running)
+        if connection is None:
+            return
         total = 0  # bytes read so far, to align recordings to 188-byte TS packets
-        with os.fdopen(fd, "rb", buffering=0) as pipe:
+        with connection:
             while True:
-                data = pipe.read(65536)
+                data = _receive(connection, 65536)
                 if not data:
                     return
                 start_offset = total
@@ -323,7 +376,7 @@ class CameraStream(QObject):
         """Convert the recorded MPEG-TS to MP4 (no re-encoding)."""
         result = subprocess.run(
             [
-                "ffmpeg",
+                self.ffmpeg,
                 "-hide_banner",
                 "-loglevel",
                 "error",
@@ -339,6 +392,8 @@ class CameraStream(QObject):
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            creationflags=_POPEN_FLAGS,
+            check=False,
         )
         if result.returncode == 0 and final_path.exists():
             ts_path.unlink(missing_ok=True)

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build release packages: AppImage, .deb, Flatpak bundle and portable .tar.gz.
+# Build the Linux release packages: AppImage, .deb, Flatpak bundle and portable .tar.gz.
+# (Windows: packaging/build-windows.sh; macOS: packaging/build-macos.sh.)
 #
 #   packaging/build.sh [all|bundle|appimage|deb|flatpak|tar]...
 #
@@ -132,14 +133,7 @@ build_appimage() {
     cp "$HERE/$APP_ID.desktop" "$appdir/$APP_ID.desktop"
     cp "$HERE/$APP_ID.svg" "$appdir/$APP_ID.svg"
     # .DirIcon must be a PNG (file managers use it as the AppImage thumbnail).
-    QT_QPA_PLATFORM=offscreen "$ROOT/.venv/bin/python" - "$HERE/$APP_ID.svg" "$appdir/.DirIcon" <<'PY'
-import sys
-
-from PySide6.QtGui import QGuiApplication, QIcon
-
-app = QGuiApplication([])
-assert QIcon(sys.argv[1]).pixmap(256, 256).save(sys.argv[2], "PNG")
-PY
+    "$ROOT/.venv/bin/python" "$HERE/make_icon.py" "$HERE/$APP_ID.svg" "$appdir/.DirIcon" 256
     install -m 755 "$HERE/appimage/AppRun" "$appdir/AppRun"
     mkdir -p "$DIST"
     appimagetool --no-appstream "$appdir" "$DIST/Tapo_C200-$VERSION-$ARCH.AppImage"

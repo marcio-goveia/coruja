@@ -66,7 +66,13 @@ class MainWindow(QMainWindow):
         self._main_visible_before_pip = True
         self._restore_from_pip = False
 
-        self.notifier = Notifier(app_icon=APP_ID, app_name=APP_NAME)
+        self.notifier = Notifier(
+            self.windowIcon(),
+            app_icon_name=APP_ID,
+            app_name=APP_NAME,
+            tray_source=lambda: self.tray,
+            parent=self,
+        )
         self.audio_player = AudioPlayer(self)
         self.audio_player.set_volume(self.cfg.volume)
         self.camera = CameraController(self)
@@ -129,7 +135,7 @@ class MainWindow(QMainWindow):
 
         self.control_tab = ControlTab(self.cfg.step_degrees)
         self._connect_control_tab()
-        self.alerts_tab = AlertsTab(self.cfg)
+        self.alerts_tab = AlertsTab(self.cfg, cry_supported=self.alerts.cry_supported)
         self.tabs = QTabWidget()
         self.tabs.addTab(self.control_tab, tr("Control"))
         self.tabs.addTab(self.alerts_tab, tr("Audio and alerts"))
@@ -237,7 +243,7 @@ class MainWindow(QMainWindow):
             self.video.show_message(tr("Set the camera IP and account (⚙ Settings)"))
             return
         if not ffmpeg_available():
-            self.video.show_message(tr("Install ffmpeg: sudo apt install ffmpeg"))
+            self.video.show_message(tr("ffmpeg was not found: install it to see the video"))
             return
         self.video.set_image(None)
         self.video.show_message(tr("Connecting…"))

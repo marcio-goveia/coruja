@@ -21,7 +21,8 @@ dependencies = [
     "numpy>=1.26",
     "requests>=2.31",
     "keyring>=24",
-    "ai-edge-litert>=1.0",
+    # No LiteRT build for Intel Macs: crying detection is off there.
+    "ai-edge-litert>=1.0; sys_platform != 'darwin' or platform_machine == 'arm64'",
 ]
 
 [project.urls]
@@ -38,6 +39,7 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "types-requests",
+    "imageio-ffmpeg>=0.5",  # ffmpeg with an H.264 encoder on every OS, for test media
 ]
 build = ["pyinstaller>=6.10"]
 
@@ -52,6 +54,8 @@ path = "src/tapo_c200/__init__.py"
 packages = ["src/tapo_c200"]
 
 [tool.uv]
+# cryptography (pulled in by pytapo) stopped publishing Intel Mac wheels after 48.
+constraint-dependencies = ["cryptography<49; sys_platform == 'darwin' and platform_machine == 'x86_64'"]
 default-groups = ["dev"]
 
 # ------------------------------------------------------------------ quality tools
@@ -95,7 +99,7 @@ warn_return_any = true
 no_implicit_reexport = true
 
 [[tool.mypy.overrides]]
-module = ["pytapo.*", "keyring.*", "ai_edge_litert.*"]
+module = ["pytapo.*", "keyring.*", "ai_edge_litert.*", "imageio_ffmpeg.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

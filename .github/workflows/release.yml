@@ -1,24 +1,37 @@
 name: Release
 
-# Push a tag like v1.2.3 (matching __version__) to build every package and publish a release.
+# Push a tag like v1.2.3 (matching __version__) to build every package on Linux, Windows and
+# macOS, self-test each one, and publish them in a GitHub release.
+# Run it by hand (Actions > Release > Run workflow) to build and test everything without
+# publishing.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  packages:
+  version:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the app version
+        run: |
+          version="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/tapo_c200/__init__.py)"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
+          fi
+          grep -q "## \[$version\]" CHANGELOG.md || { echo "CHANGELOG.md has no [$version] section"; exit 1; }
+
+  linux:
+    needs: version
     # Ubuntu 24.04 = glibc 2.39, the oldest system the .deb/AppImage/.tar.gz support.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
-      - name: Check that the tag matches the app version
-        run: |
-          version="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/tapo_c200/__init__.py)"
-          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
       - name: Build tools
         run: |
           sudo apt-get update
@@ -40,11 +53,97 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: packaging/build/ffmpeg
-          key: ffmpeg-${{ hashFiles('packaging/build-ffmpeg.sh') }}
+          key: ffmpeg-linux-${{ hashFiles('packaging/build-ffmpeg.sh') }}
       - name: Build packages (each one runs --self-test)
         run: packaging/build.sh all
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-linux
+          path: dist/*
+          if-no-files-found: error
+
+  ffmpeg-windows:
+    needs: version
+    # Cross-compiled with llvm-mingw: much faster and simpler than building on Windows.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: packaging/build/ffmpeg-windows
+          key: ffmpeg-windows-${{ hashFiles('packaging/build-ffmpeg.sh') }}
+      - name: Build ffmpeg.exe
+        run: test -f packaging/build/ffmpeg-windows/bin/ffmpeg.exe || packaging/build-ffmpeg.sh windows
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ffmpeg-windows
+          path: packaging/build/ffmpeg-windows
+          if-no-files-found: error
+
+  windows:
+    needs: ffmpeg-windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/download-artifact@v8
+        with:
+          name: ffmpeg-windows
+          path: packaging/build/ffmpeg-windows
+      - name: Inno Setup
+        run: |
+          test -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" || choco install innosetup --no-progress -y
+      - name: Build the installer and the portable .zip (self-tests the bundle and the installed app)
+        run: packaging/build-windows.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-windows
+          path: dist/*
+          if-no-files-found: error
+
+  macos:
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - runner: macos-latest # Apple Silicon
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/cache@v6
+        with:
+          path: packaging/build/ffmpeg-macos-${{ matrix.arch }}
+          key: ffmpeg-macos-${{ matrix.arch }}-${{ hashFiles('packaging/build-ffmpeg.sh') }}
+      - name: Build the app and the .dmg (self-tests the app and the copy in the .dmg)
+        run: packaging/build-macos.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-macos-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: [linux, windows, macos]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: packages-*
+          path: dist
+          merge-multiple: true
       - name: Checksums
-        run: cd dist && sha256sum * > SHA256SUMS
+        run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
       - name: Release notes from CHANGELOG.md
         run: |
           version="${GITHUB_REF_NAME#v}"

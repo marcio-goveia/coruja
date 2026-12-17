@@ -15,7 +15,7 @@ from urllib.parse import quote
 
 import keyring
 
-from .resources import xdg_dir
+from .resources import app_dir
 
 log = logging.getLogger(__name__)
 
@@ -24,7 +24,7 @@ SECRET_FIELDS = ("rtsp_password", "cloud_password")
 
 
 def config_file() -> Path:
-    return xdg_dir("XDG_CONFIG_HOME", ".config") / "config.json"
+    return app_dir("config") / "config.json"
 
 
 @dataclass

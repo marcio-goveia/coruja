@@ -1,48 +1,77 @@
-"""Bundled data files, user folders and bundled command-line tools."""
+"""Bundled data files, per-user folders and the ffmpeg executable, on every platform."""
 
 import os
+import shutil
 import sys
 import time
 from pathlib import Path
+from typing import Literal
 
-from PySide6.QtCore import QStandardPaths
+from PySide6.QtCore import QCoreApplication, QStandardPaths
+
+from . import APP_SLUG
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 ICON_PATH = DATA_DIR / "icon.svg"
 MODEL_PATH = DATA_DIR / "models" / "yamnet.tflite"
 SOUNDS_DIR = DATA_DIR / "sounds"
 
+IS_LINUX = sys.platform.startswith("linux")
+IS_WINDOWS = sys.platform == "win32"
+IS_MACOS = sys.platform == "darwin"
 
-def xdg_dir(variable: str, fallback: str) -> Path:
-    """An XDG base directory (config, cache, state) for this app."""
-    return Path(os.environ.get(variable) or Path.home() / fallback) / "tapo-c200"
+AppDirKind = Literal["config", "cache", "state"]
+_Location = QStandardPaths.StandardLocation
 
 
-def user_folder(location: QStandardPaths.StandardLocation) -> Path:
-    """The user's folder for a kind of file (e.g. ~/Pictures or ~/Imagens), as the
-    desktop (and Flatpak) define it."""
+def app_dir(kind: AppDirKind) -> Path:
+    """This app's folder for settings, cache or logs.
+
+    Linux: ~/.config/tapo-c200, ~/.cache/tapo-c200, ~/.local/state/tapo-c200 (XDG variables
+    and Flatpak respected). Windows: %LOCALAPPDATA%\\tapo-c200. macOS: ~/Library/Application
+    Support/tapo-c200 and ~/Library/Caches/tapo-c200. TAPO_DATA_DIR overrides everything
+    (tests, portable use).
+    """
+    override = os.environ.get("TAPO_DATA_DIR")
+    if override:
+        return Path(override) / kind
+    # The application name decides the folder name; set it even before QApplication exists.
+    if QCoreApplication.applicationName() != APP_SLUG:
+        QCoreApplication.setApplicationName(APP_SLUG)
+    location = {
+        "config": _Location.AppDataLocation if IS_MACOS else _Location.AppConfigLocation,
+        "cache": _Location.CacheLocation,
+        "state": _Location.AppDataLocation if IS_MACOS else _Location.StateLocation,
+    }[kind]
+    path = QStandardPaths.writableLocation(location)
+    if IS_MACOS and kind == "state":
+        return Path(path) / "logs"
+    return Path(path) if path else Path.home() / f".{APP_SLUG}" / kind
+
+
+def user_folder(location: _Location) -> Path:
+    """The user's folder for a kind of file (e.g. ~/Pictures or ~/Imagens)."""
     path = QStandardPaths.writableLocation(location)
     return Path(path) if path else Path.home()
 
 
-def new_media_path(location: QStandardPaths.StandardLocation, suffix: str) -> Path:
+def new_media_path(location: _Location, suffix: str) -> Path:
     """A timestamped file name in <user folder>/Tapo, creating the folder."""
     folder = user_folder(location) / "Tapo"
     folder.mkdir(parents=True, exist_ok=True)
     return folder / time.strftime(f"tapo_%Y-%m-%d_%H-%M-%S{suffix}")
 
 
-def use_bundled_tools() -> None:
-    """Packaged builds ship their own ffmpeg in <app dir>/bin: put it first on PATH.
-
-    TAPO_TOOLS_DIR overrides the location (used by tests and development builds).
-    """
-    candidates = []
-    if os.environ.get("TAPO_TOOLS_DIR"):
-        candidates.append(Path(os.environ["TAPO_TOOLS_DIR"]))
+def ffmpeg_path() -> str | None:
+    """The ffmpeg to use: TAPO_FFMPEG, then the one shipped in the package, then PATH."""
+    override = os.environ.get("TAPO_FFMPEG")
+    if override:
+        return override
+    name = "ffmpeg.exe" if IS_WINDOWS else "ffmpeg"
     if getattr(sys, "frozen", False):
-        candidates.append(Path(sys.executable).resolve().parent / "bin")
-    for folder in candidates:
-        if (folder / "ffmpeg").exists():
-            os.environ["PATH"] = f"{folder}{os.pathsep}{os.environ.get('PATH', '')}"
-            return
+        # PyInstaller puts it in <bundle>/bin (onedir: _internal/bin; macOS: inside the .app).
+        bundle = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+        for folder in (bundle / "bin", Path(sys.executable).resolve().parent / "bin"):
+            if (folder / name).exists():
+                return str(folder / name)
+    return shutil.which("ffmpeg")
