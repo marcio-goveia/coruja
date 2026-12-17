@@ -41,8 +41,8 @@ a = Analysis(
 )
 # Libraries every Linux desktop already provides. Shipping the build machine's copies
 # (pulled in by Qt plugins) causes conflicts on other distributions, so leave them out,
-# following the AppImage exclude list. Less common ones (libxcb-cursor, Kerberos used by
-# QtNetwork) stay bundled.
+# following the AppImage exclude list. Less common ones stay bundled: libxcb-cursor,
+# Kerberos (QtNetwork) and libva (Qt Multimedia's ffmpeg; missing on minimal installs).
 SYSTEM_LIBS = (
     "libgtk-3", "libgdk-3", "libgdk_pixbuf", "libatk", "libatspi", "libpango", "libcairo",
     "libepoxy", "libharfbuzz", "libfontconfig", "libfreetype", "libX11.", "libX11-xcb",
@@ -53,7 +53,6 @@ SYSTEM_LIBS = (
     "libblkid", "libapparmor", "libcap.so", "libgcrypt", "libgpg-error", "libthai", "libdatrie",
     "libfribidi", "libgraphite2", "libpixman", "libpng16", "libbrotli", "libpcre2",
     "libreadline", "libtinfo", "liblz4", "liblzma", "libzstd", "libbz2", "libbsd", "libmd.so",
-    "libva.so", "libva-drm", "libva-x11",
 )
 # Qt plugins the app never uses (GTK theme integration pulls in all of GTK).
 UNUSED_QT_PLUGINS = (
