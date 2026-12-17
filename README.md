@@ -44,3 +44,8 @@ que entrega vídeo, áudio (16 kHz) e um feed MPEG-TS usado pela gravação.
 
 A câmera não envia eventos de choro pela rede local (só para a nuvem/app Tapo), por isso a
 detecção roda aqui com o modelo YAMNet (`tapo_c200/models/yamnet.tflite`, Apache 2.0).
+
+## Licença
+
+Código sob a [licença MIT](LICENSE). O modelo `tapo_c200/models/yamnet.tflite` é do Google
+(YAMNet) e é distribuído sob a licença Apache 2.0.
