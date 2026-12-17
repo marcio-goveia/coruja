@@ -10,6 +10,8 @@ Brazilian Portuguese.
 > passwords of the old version are imported automatically on the first start.
 > Coruja is an independent project, not made, endorsed or supported by TP-Link.
 
+![Coruja: live video with audio and alert settings](docs/screenshots/main-window.png)
+
 ## Features
 
 - Live video over RTSP (HD/SD) with automatic reconnection and full screen

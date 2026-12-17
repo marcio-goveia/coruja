@@ -36,7 +36,12 @@
     <color type="primary" scheme_preference="light">#a9c1ef</color>
     <color type="primary" scheme_preference="dark">#1c2027</color>
   </branding>
-  <!-- SCREENSHOTS: Flathub requires at least one; add them before submitting. -->
+  <screenshots>
+    <screenshot type="default">
+      <caption>Live video, with audio and alert settings</caption>
+      <image type="source" width="1948" height="1078">https://raw.githubusercontent.com/marcio-goveia/coruja/v2.0.0/docs/screenshots/main-window.png</image>
+    </screenshot>
+  </screenshots>
   <content_rating type="oars-1.1"/>
   <supports>
     <control>pointing</control>
