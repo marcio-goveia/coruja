@@ -2,4 +2,5 @@
 github: marcio-goveia
 custom:
   - "https://marcio-goveia.github.io/coruja/#support"
-  - "https://www.paypal.com/donate/?business=4ACXF79CZER4W&no_recurring=0&currency_code=BRL"
+  # Off until PayPal lets the account receive donations (see website/donations.toml):
+  # - "https://www.paypal.com/donate/?business=4ACXF79CZER4W&no_recurring=0&currency_code=BRL"

@@ -122,7 +122,7 @@ textarea {
 
 .pix-name { display: flex; align-items: center; gap: 0.6rem; font-size: 1.375rem; }
 .pix .pix-name img { background: none; border-radius: 0; }
-.ways { list-style: none; padding: 0; margin: 1.25rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.ways { list-style: none; padding: 0; margin: 1.25rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.25rem; }
 .ways li { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; text-align: center; }
 .ways .fine { display: block; margin-top: 0.75rem; }
 .donate { display: flex; align-items: center; justify-content: center; gap: 0.7rem; padding-block: 0.95rem; font-size: 1.125rem; }

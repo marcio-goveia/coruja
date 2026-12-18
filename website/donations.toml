@@ -8,10 +8,12 @@ code = "00020126650014br.gov.bcb.pix013683e989e4-5366-4af1-ad29-90a731c9bb810203
 # Other ways are buttons with a link. Each id needs a note in website/text/*.toml, under
 # [support.notes], an icon in website/static/icons and a color in website/static/style.css. Keep .github/FUNDING.yml in step.
 
-[[links]]
-id = "paypal"
-label = "PayPal"
-url = "https://www.paypal.com/donate/?business=4ACXF79CZER4W&no_recurring=0&currency_code=BRL"
+# Off until PayPal lets the account receive donations. To turn it on, uncomment it here and in
+# .github/FUNDING.yml.
+# [[links]]
+# id = "paypal"
+# label = "PayPal"
+# url = "https://www.paypal.com/donate/?business=4ACXF79CZER4W&no_recurring=0&currency_code=BRL"
 
 [[links]]
 id = "github"
