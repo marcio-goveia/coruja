@@ -6,6 +6,7 @@ match the rest. These icons are paths on a 24×24 grid, drawn at whatever size a
 device pixel ratio Qt asks for, so they stay centered and sharp everywhere.
 """
 
+import math
 from collections.abc import Callable
 
 from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
@@ -102,6 +103,67 @@ def _chevron_down(painter: QPainter) -> None:
     _stroke(painter, _lines(((7, 10), (12, 15), (17, 10))))
 
 
+def _photo(painter: QPainter) -> None:
+    body = QPainterPath()
+    body.addRoundedRect(QRectF(3, 7, 18, 12.5), 2.5, 2.5)
+    _stroke(painter, body)
+    _stroke(painter, _lines(((8.5, 7), (10, 4.5), (14, 4.5), (15.5, 7))))
+    lens = QPainterPath()
+    lens.addEllipse(QPointF(12, 13.2), 3.2, 3.2)
+    _stroke(painter, lens)
+
+
+def _record(painter: QPainter) -> None:
+    dot = QPainterPath()
+    dot.addEllipse(QPointF(12, 12), 7, 7)
+    _fill(painter, dot)
+
+
+def _stop(painter: QPainter) -> None:
+    square = QPainterPath()
+    square.addRoundedRect(QRectF(6, 6, 12, 12), 2, 2)
+    _fill(painter, square)
+
+
+def _pip(painter: QPainter) -> None:
+    screen = QPainterPath()
+    screen.addRoundedRect(QRectF(3, 5, 18, 14), 2.5, 2.5)
+    _stroke(painter, screen)
+    window = QPainterPath()
+    window.addRoundedRect(QRectF(11.5, 11.5, 7, 5), 1, 1)
+    _fill(painter, window)
+
+
+def _fullscreen(painter: QPainter) -> None:
+    _stroke(
+        painter,
+        _lines(
+            ((4.5, 9), (4.5, 4.5), (9, 4.5)),
+            ((15, 4.5), (19.5, 4.5), (19.5, 9)),
+            ((19.5, 15), (19.5, 19.5), (15, 19.5)),
+            ((9, 19.5), (4.5, 19.5), (4.5, 15)),
+        ),
+    )
+
+
+def _more(painter: QPainter) -> None:
+    for y in (5.5, 12, 18.5):
+        dot = QPainterPath()
+        dot.addEllipse(QPointF(12, y), 2, 2)
+        _fill(painter, dot)
+
+
+def _settings(painter: QPainter) -> None:
+    # A gear: a ring with eight teeth.
+    ring = QPainterPath()
+    ring.addEllipse(QPointF(12, 12), 5.5, 5.5)
+    _stroke(painter, ring)
+    for step in range(8):
+        angle = math.radians(45 * step)
+        x, y = math.cos(angle), math.sin(angle)
+        _stroke(painter, _lines(((12 + 7 * x, 12 + 7 * y), (12 + 9 * x, 12 + 9 * y))))
+
+
 def _arrow(points: tuple[tuple[float, float], ...]) -> Draw:
     return lambda painter: _fill(painter, _polygon(*points))
 
@@ -114,6 +176,13 @@ ICONS: dict[str, Draw] = {
     "grid": _grid,
     "add": _add,
     "chevron-down": _chevron_down,
+    "photo": _photo,
+    "record": _record,
+    "stop": _stop,
+    "pip": _pip,
+    "fullscreen": _fullscreen,
+    "more": _more,
+    "settings": _settings,
     "left": _arrow(((16.5, 4.5), (16.5, 19.5), (6.5, 12))),
     "right": _arrow(((7.5, 4.5), (7.5, 19.5), (17.5, 12))),
     "up": _arrow(((4.5, 16.5), (19.5, 16.5), (12, 6.5))),
@@ -160,6 +229,6 @@ class _PathIconEngine(QIconEngine):
         return _PathIconEngine(self._draw, self._color)
 
 
-def icon(name: str, color: QColor | Qt.GlobalColor = Qt.GlobalColor.white) -> QIcon:
+def icon(name: str, color: QColor | Qt.GlobalColor | str = Qt.GlobalColor.white) -> QIcon:
     """A flat icon by name (see ICONS), in one color."""
     return QIcon(_PathIconEngine(ICONS[name], QColor(color)))

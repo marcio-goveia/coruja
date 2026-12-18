@@ -2,31 +2,34 @@
 window management (PiP, tray, full screen)."""
 
 import logging
+import os
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QByteArray, QEvent, QStandardPaths, Qt, QTimer
+from PySide6.QtCore import QByteArray, QEvent, QSize, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QAction, QCloseEvent, QHideEvent, QIcon, QImage, QKeySequence, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QDialog,
     QFrame,
-    QGridLayout,
     QHBoxLayout,
     QLabel,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QScrollArea,
     QStackedWidget,
     QStatusBar,
     QTabWidget,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
 from .. import APP_ID, APP_NAME, i18n
 from .. import config as config_mod
+from ..alerts import AlertEvent
 from ..audio import AudioPlayer
 from ..i18n import tr
 from ..imaging import save_jpeg
@@ -38,11 +41,15 @@ from . import camera_dialog
 from .alerts_tab import AlertsTab
 from .cameras_view import CameraNav, MosaicView, camera_status
 from .control_tab import ControlTab
+from .events_tab import EventsTab
+from .icons import icon
+from .photo_dialog import PhotoDialog
 from .pip import PipWindow
 from .settings_dialog import SettingsDialog
 from .tray import TrayIcon, tray_available
 from .video import VideoView
-from .widgets import make_button, restyle
+from .video_bar import VideoBar
+from .widgets import restyle
 
 log = logging.getLogger(__name__)
 
@@ -63,6 +70,17 @@ NAV_STYLE = """
 #nav QPushButton#navgrid:checked { background: #1f2a40; border-color: #3b6fd8; }
 #nav QPushButton#navadd { border: 1px dashed #3a3f4b; background: transparent; color: #c3c8d2; }
 #nav QPushButton#navadd:hover { background: #1c2027; }
+#nav QPushButton#navsettings { text-align: left; padding: 8px 10px; border-color: transparent;
+                               background: transparent; }
+#nav QPushButton#navsettings:hover { background: #1c2027; }
+#videobar { background: #111317; border-top: 1px solid #23262e; }
+#videobar QToolButton { background: transparent; border: none; border-radius: 6px; padding: 7px 10px; }
+#videobar QToolButton:hover, #cameramenu:hover { background: #232831; }
+#videobar QToolButton:pressed { background: #2c323d; }
+#videobar QToolButton:disabled { color: #5b6372; }
+#videobar QToolButton[recording="true"] { background: #b3262c; font-weight: 600; }
+#cameramenu { background: transparent; border: none; border-radius: 6px; padding: 4px; }
+#cameramenu::menu-indicator { image: none; }
 #navsep { background: #23262e; margin: 4px 4px; }
 #overload { color: #f0a35e; background: #2a2116; border-radius: 6px; padding: 8px; }
 """
@@ -84,10 +102,12 @@ class MainWindow(QMainWindow):
         self._restore_from_pip = False
         self.control_tab: ControlTab | None = None
         self.alerts_tab: AlertsTab | None = None
+        self.events_tab: EventsTab | None = None
 
         self.notifier = Notifier(
             self.windowIcon(),
-            app_icon_name=APP_ID,
+            # The file works without installing the icon; a Flatpak's files are not visible outside.
+            app_icon_name=APP_ID if os.environ.get("FLATPAK_ID") else str(ICON_PATH),
             app_name=APP_NAME,
             tray_source=lambda: self.tray,
             parent=self,
@@ -99,6 +119,7 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self._build_shortcuts()
 
+        self.photo_dialog = PhotoDialog(self)
         self.pip = PipWindow()
         if ICON_PATH.exists():
             self.pip.setWindowIcon(QIcon(str(ICON_PATH)))
@@ -145,6 +166,7 @@ class MainWindow(QMainWindow):
         self.nav.manage_requested.connect(self.manage_cameras)
         self.nav.edit_requested.connect(self.edit_camera)
         self.nav.remove_requested.connect(self.remove_camera)
+        self.nav.settings_requested.connect(self.open_settings)
         root.addWidget(self.nav)
 
         self.pages = QStackedWidget()
@@ -159,7 +181,18 @@ class MainWindow(QMainWindow):
         self.video = VideoView()
         self.video.clicked.connect(self._aim)
         self.video.double_clicked.connect(self.toggle_fullscreen)
-        focus_layout.addWidget(self.video, 1)
+        self.video_bar = VideoBar()
+        self.video_bar.photo_requested.connect(self.snapshot)
+        self.video_bar.record_requested.connect(self.toggle_record)
+        self.video_bar.audio_requested.connect(self.toggle_audio)
+        self.video_bar.pip_requested.connect(self.enter_pip)
+        self.video_bar.fullscreen_requested.connect(self.toggle_fullscreen)
+        self.video_bar.set_audio(self.cfg.audio_enabled)
+        video_column = QVBoxLayout()
+        video_column.setSpacing(0)
+        video_column.addWidget(self.video, 1)
+        video_column.addWidget(self.video_bar)
+        focus_layout.addLayout(video_column, 1)
         self.sidebar = self._build_sidebar()
         focus_layout.addWidget(self.sidebar)
         self.pages.addWidget(focus)
@@ -180,30 +213,18 @@ class MainWindow(QMainWindow):
         self.camera_title = QLabel()
         self.camera_title.setObjectName("cameratitle")
         self.camera_title.setStyleSheet("font-size: 13pt; font-weight: 600;")
-        side_layout.addWidget(self.camera_title)
+        self.camera_menu_button = self._build_camera_menu()
+        title_row = QHBoxLayout()
+        title_row.addWidget(self.camera_title, 1)
+        title_row.addWidget(self.camera_menu_button)
+        side_layout.addLayout(title_row)
         self.connection_label = QLabel(tr("Disconnected"))
         self.connection_label.setObjectName("conn")
         self.connection_label.setWordWrap(True)
         side_layout.addWidget(self.connection_label)
 
         self.tabs = QTabWidget()
-        side_layout.addWidget(self.tabs)
-
-        actions = QGridLayout()
-        self.record_button = make_button(tr("⏺ Record"), tr("Record video (Ctrl+R)"), self.toggle_record)
-        actions.addWidget(make_button(tr("📷 Photo"), tr("Save image (Ctrl+S)"), self.snapshot), 0, 0)
-        actions.addWidget(self.record_button, 0, 1)
-        actions.addWidget(
-            make_button(tr("⛶ Full screen"), tr("F11 / double click"), self.toggle_fullscreen), 1, 0
-        )
-        actions.addWidget(make_button(tr("⚙ Settings"), None, self.open_settings), 1, 1)
-        actions.addWidget(
-            make_button("⧉ PiP", tr("Floating always-on-top video (Ctrl+P)"), self.enter_pip), 2, 0
-        )
-        actions.addWidget(make_button(tr("↻ Reconnect"), None, self.reconnect_selected), 2, 1)
-        actions.addWidget(make_button(tr("⏻ Reboot camera"), None, self._confirm_reboot), 3, 0, 1, 2)
-        side_layout.addLayout(actions)
-        side_layout.addStretch()
+        side_layout.addWidget(self.tabs, 1)
 
         hint = QLabel(tr(i18n.SHORTCUTS_HINT))
         hint.setObjectName("hint")
@@ -219,15 +240,41 @@ class MainWindow(QMainWindow):
         sidebar.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         return sidebar
 
+    def _build_camera_menu(self) -> QToolButton:
+        """Rare actions on the selected camera, next to its name."""
+
+        def add(text: str, slot: Callable[[str], Any]) -> None:
+            def run() -> None:
+                if self.cameras.selected_id is not None:
+                    slot(self.cameras.selected_id)
+
+            menu.addAction(text).triggered.connect(run)
+
+        button = QToolButton()
+        button.setObjectName("cameramenu")
+        button.setIcon(icon("more"))
+        button.setIconSize(QSize(18, 18))
+        button.setToolTip(tr("Camera options"))
+        button.setAccessibleName(tr("Camera options"))
+        button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QMenu(button)
+        add(tr("Edit camera…"), self.edit_camera)
+        add(tr("Reconnect"), lambda _id: self.reconnect_selected())
+        add(tr("Reboot camera…"), lambda _id: self._confirm_reboot())
+        menu.addSeparator()
+        add(tr("Remove camera"), self.remove_camera)
+        button.setMenu(menu)
+        return button
+
     def _build_tabs(self, session: CameraSession | None) -> None:
-        """The Control and Audio and alerts tabs, for the selected camera."""
+        """The sidebar tabs, for the selected camera."""
         current = self.tabs.currentIndex()
         while self.tabs.count():
             page = self.tabs.widget(0)
             self.tabs.removeTab(0)
             if page is not None:
                 page.deleteLater()
-        self.control_tab = self.alerts_tab = None
+        self.control_tab = self.alerts_tab = self.events_tab = None
         if session is None:
             return
         cam = session.cfg
@@ -252,15 +299,19 @@ class MainWindow(QMainWindow):
         alerts.volume_changed.connect(self.audio_player.set_volume)
         alerts.alert_settings_changed.connect(self._on_alert_settings_changed)
         alerts.test_requested.connect(lambda: session.alerts.raise_alert("test"))
-        alerts.set_events(session.events)
+
+        events = EventsTab(self.cfg)
+        events.photo_requested.connect(self._show_photo)
+        events.set_events(session.events)
 
         self.tabs.addTab(control, tr("Control"))
         self.tabs.addTab(alerts, tr("Audio and alerts"))
+        self.tabs.addTab(events, tr("Events"))
         self.tabs.setCurrentIndex(max(0, current))
         for combo in self._side.findChildren(QComboBox):
             combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
             combo.setMinimumContentsLength(6)
-        self.control_tab, self.alerts_tab = control, alerts
+        self.control_tab, self.alerts_tab, self.events_tab = control, alerts, events
 
     def _build_shortcuts(self) -> None:
         def add(keys: list[str], slot: Callable[[], Any]) -> None:
@@ -308,6 +359,8 @@ class MainWindow(QMainWindow):
             lambda _cid, path: self.statusBar().showMessage(tr("Video saved to {path}", path=path), 10000)
         )
         manager.load.overloaded.connect(self._on_overloaded)
+        manager.history_error.connect(self._on_history_error)
+        manager.history_cleaned.connect(self._show_events)
         for session in manager.sessions:
             self._connect_session(session)
 
@@ -345,18 +398,21 @@ class MainWindow(QMainWindow):
     def _on_selection_changed(self) -> None:
         session = self.selected
         self._build_tabs(session)
+        self.video_bar.setEnabled(session is not None)
+        self.camera_menu_button.setEnabled(session is not None)
         self.video.set_image(None)
         self.pip.view.set_image(None)
         if session is None:
             self.camera_title.setText("")
             self._set_connection_state(tr("Disconnected"), "pending")
+            self._set_recording_ui(None)
             return
         tile = self.mosaic.tiles.get(session.id)
         if tile is not None and tile.image is not None:
             self.video.set_image(tile.image)  # until the large video arrives
         self.camera_title.setText(session.name)
         self._show_control_status(session)
-        self._set_recording_ui(session.recording)
+        self._set_recording_ui(session.recording_since)
         self._update_pip_cameras()
         self._update_nav_current()
         self._update_title()
@@ -374,7 +430,8 @@ class MainWindow(QMainWindow):
     def _update_title(self) -> None:
         session = self.selected
         if self.cameras.view == View.FOCUS and session is not None:
-            self.setWindowTitle(f"{APP_NAME} — {session.name}")
+            # The name goes last: Qt adds it to titles that do not end with it.
+            self.setWindowTitle(f"{session.name} — {APP_NAME}")
         else:
             self.setWindowTitle(APP_NAME)
 
@@ -396,8 +453,8 @@ class MainWindow(QMainWindow):
         if self._is_selected(camera_id):
             self.camera_title.setText(session.name)
             self._update_video_message(session)
-            if self.record_button.text() != (tr("⏹ Stop") if session.recording else tr("⏺ Record")):
-                self._set_recording_ui(session.recording)
+            if self.video_bar.recording_since != session.recording_since:
+                self._set_recording_ui(session.recording_since)
             if self._audio_wanted() != self.audio_player.enabled:
                 # Finding the audio device can take seconds: let the window appear first.
                 QTimer.singleShot(AUDIO_DELAY_MS, self._sync_audio)
@@ -424,13 +481,25 @@ class MainWindow(QMainWindow):
         if self._is_selected(camera_id):
             self.statusBar().showMessage(message, 5000)
 
-    def _on_alert(self, camera_id: str, title: str, image: str) -> None:
-        if self._is_selected(camera_id) and self.alerts_tab is not None:
-            self.alerts_tab.add_event(title, image)
+    def _show_photo(self, event: AlertEvent) -> None:
+        session = self.selected
+        if session is not None:
+            self.photo_dialog.show_event(event, session.name)
+
+    def _on_alert(self, camera_id: str, event: AlertEvent) -> None:
+        if self._is_selected(camera_id):
+            self._show_events()
         elif self.pip.isVisible():
             session = self.cameras.session(camera_id)
             if session is not None:
-                self.pip.show_alert(camera_id, f"{session.name}: {title}")
+                self.pip.show_alert(camera_id, f"{session.name}: {event.title}")
+
+    def _show_events(self) -> None:
+        if self.selected is not None and self.events_tab is not None:
+            self.events_tab.set_events(self.selected.events)
+
+    def _on_history_error(self, error: str) -> None:
+        self.statusBar().showMessage(tr("Could not store the event: {error}", error=error), 15000)
 
     def _on_overloaded(self, overloaded: bool) -> None:
         self.nav.set_overloaded(overloaded)
@@ -640,16 +709,17 @@ class MainWindow(QMainWindow):
             return
         if session.recording:
             session.stop_recording()
-            self._set_recording_ui(False)
+            self._set_recording_ui(None)
             self.statusBar().showMessage(tr("Finishing the video…"), 5000)
             return
         path = new_media_path(QStandardPaths.StandardLocation.MoviesLocation, ".mp4", session.name)
         if session.start_recording(path):
-            self._set_recording_ui(True)
+            self._set_recording_ui(session.recording_since)
             self.statusBar().showMessage(tr("Recording…"))
 
-    def _set_recording_ui(self, recording: bool) -> None:
-        self.record_button.setText(tr("⏹ Stop") if recording else tr("⏺ Record"))
+    def _set_recording_ui(self, since: float | None) -> None:
+        recording = since is not None
+        self.video_bar.set_recording(since)
         self.video.set_recording(recording)
         self.pip.view.set_recording(recording)
         if self.tray:
@@ -677,6 +747,7 @@ class MainWindow(QMainWindow):
     def _on_audio_toggled(self, enabled: bool) -> None:
         self._sync_audio()
         self.pip.set_audio_state(enabled)
+        self.video_bar.set_audio(enabled)
         if self.tray:
             self.tray.set_audio(enabled)
 
@@ -773,10 +844,12 @@ class MainWindow(QMainWindow):
             self.showNormal()
             self.nav.show()
             self.sidebar.show()
+            self.video_bar.show()
             self.statusBar().show()
         else:
             self.nav.hide()
             self.sidebar.hide()
+            self.video_bar.hide()
             self.statusBar().hide()
             self.showFullScreen()
 
@@ -788,6 +861,7 @@ class MainWindow(QMainWindow):
 
     def hideEvent(self, event: QHideEvent) -> None:
         super().hideEvent(event)
+        self.photo_dialog.hide()
         self.cameras.set_window_visible(False)
         if self.tray:
             self.tray.set_window_visible(False)
@@ -829,6 +903,8 @@ class MainWindow(QMainWindow):
             return
         self._save_settings()
         self.apply_tray_settings()
+        self.cameras.apply_history()
+        self._show_events()
         if i18n.resolve(self.cfg.language) != previous_language and self._confirm_restart(previous_language):
             self.restart_requested = True
             self.close()

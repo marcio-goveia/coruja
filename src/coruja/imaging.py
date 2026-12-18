@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QBuffer, QIODevice, Qt
 from PySide6.QtGui import QImage
 
 
@@ -17,6 +17,16 @@ def save_jpeg(frame: np.ndarray, path: Path | str, quality: int = 90) -> bool:
     image = to_qimage(np.ascontiguousarray(frame))
     # PySide6's stub says `format` is bytes, but at runtime only str is accepted.
     return bool(image.save(str(path), "JPG", quality))  # type: ignore[call-overload]
+
+
+def encode_jpeg(frame: np.ndarray, quality: int = 85) -> bytes:
+    """The frame as JPEG data, or b"" if it could not be encoded."""
+    buffer = QBuffer()
+    buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+    image = to_qimage(np.ascontiguousarray(frame))
+    if not image.save(buffer, "JPG", quality):  # type: ignore[call-overload]
+        return b""
+    return bytes(buffer.data().data())
 
 
 def downscale_gray(frame: np.ndarray, size: tuple[int, int]) -> np.ndarray:

@@ -11,6 +11,7 @@ venv/
 *.ts
 *.mp4
 *.jpg
+!docs/screenshots/*.jpg
 .env
 
 # Packaging output

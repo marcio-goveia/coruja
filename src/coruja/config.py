@@ -93,6 +93,9 @@ class Config:
     alert_sound: bool = True
     alert_cooldown_s: int = 60
     alerts_paused: bool = False
+    keep_history: bool = False  # store the events and their photos on disk
+    history_folder: str = ""  # "" = history.default_folder()
+    history_days: int = 0  # delete stored events older than this; 0 = never
     language: str = "auto"  # auto (system locale) / en / es / pt_BR
     tray_enabled: bool = True
     close_to_tray: bool = True

@@ -134,6 +134,7 @@ class CameraNav(QFrame):
     edit_requested = Signal(str)
     remove_requested = Signal(str)
     manage_requested = Signal()
+    settings_requested = Signal()
 
     WIDTH = 212
 
@@ -182,6 +183,15 @@ class CameraNav(QFrame):
         manage.setObjectName("navadd")
         manage.clicked.connect(self.manage_requested.emit)
         layout.addWidget(manage)
+        line = QFrame()
+        line.setObjectName("navsep")
+        line.setFixedHeight(1)
+        layout.addWidget(line)
+        self.settings_button = QPushButton(tr("Settings"))
+        self.settings_button.setObjectName("navsettings")
+        self.settings_button.setIcon(icon("settings"))
+        self.settings_button.clicked.connect(self.settings_requested.emit)
+        layout.addWidget(self.settings_button)
         self.buttons: dict[str, CameraButton] = {}
 
     def set_cameras(self, sessions: list[CameraSession]) -> None:

@@ -1,6 +1,6 @@
 """Small widget helpers."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from PySide6.QtWidgets import QComboBox, QPushButton, QWidget
 
@@ -16,7 +16,7 @@ def make_button(
     return button
 
 
-def make_combo(items: list[tuple[str, str]], current: str) -> QComboBox:
+def make_combo(items: Sequence[tuple[str, str | int]], current: str | int) -> QComboBox:
     """Combo box of (label, value) items with `current` selected (first item if unknown)."""
     combo = QComboBox()
     for label, value in items:

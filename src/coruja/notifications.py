@@ -1,6 +1,6 @@
 """Desktop notifications and alert sounds.
 
-Linux with notify-send: the notification shows the event photo and critical urgency.
+Linux with notify-send: crying uses critical urgency, so it stays until dismissed.
 Everywhere else (Windows, macOS, Linux without libnotify): Qt's tray-icon notifications
 (Windows toasts, macOS Notification Center, freedesktop notifications on Linux).
 """
@@ -8,29 +8,20 @@ Everywhere else (Windows, macOS, Linux without libnotify): Qt's tray-icon notifi
 import logging
 import shutil
 import subprocess
-import time
 from collections.abc import Callable
-from pathlib import Path
 
-import numpy as np
 from PySide6.QtCore import QObject, QTimer, QUrl
 from PySide6.QtGui import QIcon
 from PySide6.QtMultimedia import QSoundEffect
 from PySide6.QtWidgets import QSystemTrayIcon
 
-from .imaging import save_jpeg
-from .resources import IS_LINUX, SOUNDS_DIR, app_dir
+from .resources import IS_LINUX, SOUNDS_DIR
 
 log = logging.getLogger(__name__)
 
-MAX_CACHED_SNAPSHOTS = 50
 MESSAGE_MS = 8000
 # A temporary tray icon (used when the tray icon is turned off) stays this long after a message.
 TEMPORARY_ICON_MS = 30_000
-
-
-def snapshot_dir() -> Path:
-    return app_dir("cache") / "events"
 
 
 class Notifier(QObject):
@@ -46,7 +37,7 @@ class Notifier(QObject):
         """`tray_source` returns the app's tray icon when it is shown."""
         super().__init__(parent)
         self.icon = icon
-        self.app_icon_name = app_icon_name  # icon theme name used by notify-send
+        self.app_icon_name = app_icon_name  # for notify-send: a file or an icon theme name
         self.app_name = app_name
         self._tray_source = tray_source
         if use_notify_send is None:
@@ -63,18 +54,17 @@ class Notifier(QObject):
         self,
         title: str,
         body: str,
-        image_path: str | None = None,
         urgent: bool = False,
         play_sound: bool = True,
     ) -> None:
         if self.use_notify_send:
-            self._notify_send(title, body, image_path, urgent)
+            self._notify_send(title, body, urgent)
         else:
-            self._tray_message(title, body, urgent)
+            self._tray_message(title, body)
         if play_sound:
             self.play("alert.wav" if urgent else "chime.wav")
 
-    def _notify_send(self, title: str, body: str, image_path: str | None, urgent: bool) -> None:
+    def _notify_send(self, title: str, body: str, urgent: bool) -> None:
         cmd = [
             "notify-send",
             "-a",
@@ -82,7 +72,7 @@ class Notifier(QObject):
             "-u",
             "critical" if urgent else "normal",
             "-i",
-            image_path or self.app_icon_name,
+            self.app_icon_name,
             title,
             body,
         ]
@@ -91,17 +81,16 @@ class Notifier(QObject):
         except OSError as exc:
             log.warning("notify-send failed (%s); using Qt notifications", exc)
             self.use_notify_send = False
-            self._tray_message(title, body, urgent)
+            self._tray_message(title, body)
 
-    def _tray_message(self, title: str, body: str, urgent: bool) -> None:
+    def _tray_message(self, title: str, body: str) -> None:
         if not QSystemTrayIcon.isSystemTrayAvailable():
             log.warning("No system tray: notification not shown (%s)", title)
             return
         tray = self._tray_source()
         if tray is None or not tray.isVisible():
             tray = self._show_temporary_icon()
-        kind = QSystemTrayIcon.MessageIcon.Warning if urgent else QSystemTrayIcon.MessageIcon.Information
-        tray.showMessage(title, body, kind, MESSAGE_MS)
+        tray.showMessage(title, body, self.icon, MESSAGE_MS)
 
     def _show_temporary_icon(self) -> QSystemTrayIcon:
         """Qt shows notifications through a tray icon: borrow one while the user's is off."""
@@ -124,18 +113,3 @@ class Notifier(QObject):
             effect.setVolume(0.8)
             self._sounds[name] = effect
         effect.play()
-
-
-def save_event_snapshot(frame: np.ndarray | None, kind: str) -> str | None:
-    """Save the current frame for the notification image; keep the cache small."""
-    if frame is None:
-        return None
-    folder = snapshot_dir()
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / time.strftime(f"{kind}_%Y%m%d_%H%M%S.jpg")
-    if not save_jpeg(frame, path, 85):
-        log.warning("Could not save the event snapshot %s", path)
-        return None
-    for stale in sorted(folder.glob("*.jpg"))[:-MAX_CACHED_SNAPSHOTS]:
-        stale.unlink(missing_ok=True)
-    return str(path)

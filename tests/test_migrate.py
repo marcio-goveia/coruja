@@ -45,3 +45,18 @@ def test_nothing_to_import(real_folders):
 
 def test_skipped_with_an_explicit_data_folder(tmp_path):
     assert migrate.import_legacy_settings() is False  # conftest sets CORUJA_DATA_DIR
+
+
+@pytest.mark.parametrize("layout", ["cache/{}", "{}/cache"])  # Linux and macOS, Windows
+def test_photos_stored_by_older_versions_are_deleted(tmp_path, monkeypatch, layout):
+    cache = tmp_path / layout.format("coruja")
+    monkeypatch.delenv("CORUJA_DATA_DIR", raising=False)
+    monkeypatch.setattr(migrate, "app_dir", lambda _kind: cache)
+    folders = [cache / "events", tmp_path / layout.format("tapo-c200") / "events"]
+    for folder in folders:
+        folder.mkdir(parents=True)
+        (folder / "motion_20260101_000000.jpg").write_bytes(b"x")
+    (cache / "other").write_bytes(b"x")
+    migrate.delete_stored_alert_photos()
+    assert not any(folder.exists() for folder in folders)
+    assert (cache / "other").exists()

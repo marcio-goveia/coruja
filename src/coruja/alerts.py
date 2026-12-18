@@ -4,7 +4,8 @@ import logging
 import math
 import time
 from collections.abc import Callable
-from typing import Literal
+from pathlib import Path
+from typing import Literal, NamedTuple
 
 import numpy as np
 from PySide6.QtCore import QObject, QTimer, Signal
@@ -12,13 +13,15 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from .config import CameraConfig, Config
 from .cry import CryDetector
 from .i18n import tr
+from .imaging import encode_jpeg
 from .motion import LocalMotionDetector
-from .notifications import Notifier, save_event_snapshot
+from .notifications import Notifier
 from .onvif import MotionWatcher
 
 log = logging.getLogger(__name__)
 
 AlertKind = Literal["motion", "cry", "test"]
+HISTORY_KINDS = ("motion", "cry")  # "test" never enters the events
 LOCAL_MOTION_INTERVAL_MS = 200  # analyze 5 frames per second
 
 
@@ -31,10 +34,38 @@ def alert_texts(kind: AlertKind) -> tuple[str, str]:
     }[kind]
 
 
+class AlertEvent(NamedTuple):
+    """An entry of a camera's recent events."""
+
+    when: float  # time.time()
+    kind: AlertKind
+    photo: bytes = b""  # JPEG of the moment (motion only), while it is only in memory
+    photo_path: Path | None = None  # the photo in the event history, when it is kept
+    stored: bool = False  # in the event history on disk
+
+    @property
+    def title(self) -> str:
+        return alert_texts(self.kind)[0]
+
+    @property
+    def has_photo(self) -> bool:
+        return bool(self.photo) or self.photo_path is not None
+
+    def load_photo(self) -> bytes:
+        """The JPEG data, or b"" if the file is gone."""
+        if self.photo or self.photo_path is None:
+            return self.photo
+        try:
+            return self.photo_path.read_bytes()
+        except OSError as exc:
+            log.warning("Could not read an event photo: %s", exc)
+            return b""
+
+
 class AlertManager(QObject):
     """Starts one camera's detectors as its settings ask and turns detections into notifications."""
 
-    alert_raised = Signal(str, str)  # (title, snapshot path or "")
+    alert_raised = Signal(object)  # AlertEvent
     cry_score = Signal(float)  # latest crying score while the detector runs
     cry_stopped = Signal()
     motion_status = Signal(str)  # human-readable state of the motion source
@@ -148,13 +179,13 @@ class AlertManager(QObject):
         title, body = alert_texts(kind)
         name = self._camera_name()
         heading = tr("{camera}: {alert}", camera=name, alert=title) if name else title
-        image = save_event_snapshot(self._frame_source(), kind)
-        self.notifier.notify(
-            heading, body, image, urgent=(kind == "cry"), play_sound=self.app_cfg.alert_sound
-        )
+        self.notifier.notify(heading, body, urgent=(kind == "cry"), play_sound=self.app_cfg.alert_sound)
         if kind != "test":
             log.info("Alert: %s", kind)
-            self.alert_raised.emit(title, image or "")
+            # Crying is heard, not seen: a photo would not show what happened.
+            frame = self._frame_source() if kind == "motion" else None
+            photo = encode_jpeg(frame) if frame is not None else b""
+            self.alert_raised.emit(AlertEvent(time.time(), kind, photo))
         return True
 
     def shutdown(self) -> None:

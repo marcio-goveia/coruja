@@ -10,9 +10,13 @@ Brazilian Portuguese.
 > passwords of the old version are imported automatically on the first start.
 > Coruja is an independent project, not made, endorsed or supported by TP-Link.
 
-![Coruja: live video with audio and alert settings](docs/screenshots/main-window.png)
+![All cameras in a mosaic, with a motion alert on one of them](docs/screenshots/mosaic.jpg)
 
-![Picture-in-Picture: the camera in a small window that stays on top of other apps](docs/screenshots/picture-in-picture.png)
+![One camera large, with the video bar and the camera controls](docs/screenshots/main-window.jpg)
+
+![Picture-in-Picture: the camera in a small window that stays on top of other apps](docs/screenshots/picture-in-picture.jpg)
+
+<sub>The rooms in the screenshots are sample images, not real homes.</sub>
 
 ## Features
 
@@ -28,6 +32,9 @@ Brazilian Portuguese.
   - **Motion**: video analysis on this computer (default) or the camera's own ONVIF events
   - **Baby crying**: on-device AI (YAMNet) on the camera audio; nothing is sent to the cloud
   - sensitivity, alert sound, minimum interval between alerts and event history
+  - Events tab: click a motion event to see its photo; photos stay in memory until the app closes
+  - optional event history (⚙ Settings): events and photos are kept in a folder of your choice,
+    with optional automatic deletion of the old ones
   - each notification names the camera; "Pause all alerts" silences every camera at once
   - cameras that are not on screen keep watching for alerts, in low quality to save resources
 - Snapshots (`Pictures/Coruja/<camera>`) and recordings without re-encoding (`Videos/Coruja/<camera>`,
@@ -87,7 +94,7 @@ release page if you want to be sure it is the published file.
 ## Running from source
 
 Requirements: Python 3.10+ and `ffmpeg` on the `PATH` (on Linux also `notify-send`, from
-libnotify, for notifications with the event photo).
+libnotify, for notifications).
 [`uv`](https://docs.astral.sh/uv/) is recommended; without it `run.sh` uses `python3 -m venv` + `pip`.
 
     ./run.sh               # Linux/macOS: runs the app (sets up the environment on first run)
@@ -119,8 +126,9 @@ Code layout (`src/coruja/`):
 | `stream.py` | the single ffmpeg connection: video frames (stdout), audio and recording feed (loopback TCP) |
 | `session.py` | one camera's stream, control and alerts; which cameras stream, in which quality; CPU load warning |
 | `camera.py` | pan/tilt and settings through the local Tapo API (pytapo), on a worker thread |
+| `history.py` | the optional event history on disk |
 | `discovery.py` | finding cameras on the local network (WS-Discovery and a port check) |
-| `alerts.py` | turns detections into notifications (cooldown, snapshots) |
+| `alerts.py` | turns detections into notifications (cooldown, event photos) |
 | `motion.py`, `cry.py`, `onvif.py` | motion on the video, crying in the audio, camera motion events |
 | `audio.py`, `notifications.py`, `imaging.py` | playback, notifications (notify-send or Qt), image helpers |
 | `config.py`, `i18n.py`, `resources.py` | settings and keyring, translations, data files and per-system folders |
@@ -197,7 +205,7 @@ YAMNet, distributed under the Apache 2.0 License.
 
 App desktop (PySide6) para monitorar e controlar câmeras TP-Link Tapo C200 pela rede local,
 para **Linux, Windows e macOS**. A interface está disponível em inglês, espanhol e português
-do Brasil (⚙ Configurar › Idioma).
+do Brasil (⚙ Configurações › Idioma).
 
 > **Coruja** se chamava **Tapo C200** até a versão 1.1. As configurações e senhas da versão
 > antiga são importadas automaticamente na primeira execução. O Coruja é um projeto
@@ -210,9 +218,10 @@ teclado ou clicando no vídeo; posições salvas; privacidade, LED, detecção d
 rastreamento automático e visão noturna; janela PiP sempre no topo; áudio ao vivo; fotos e
 gravação; notificações de **movimento** e de **bebê chorando** (IA local, nada vai para a
 nuvem), ligadas ou desligadas por câmera, com o nome da câmera na notificação e "Pausar todos
-os alertas"; câmeras fora da tela continuam vigiando, em qualidade baixa para poupar recursos; ícone na bandeja do sistema com ações rápidas,
+os alertas"; câmeras fora da tela continuam vigiando, em qualidade baixa para poupar recursos; histórico de eventos com fotos, que
+pode ser mantido na pasta que você escolher, com limpeza automática opcional (⚙ Configurações); ícone na bandeja do sistema com ações rápidas,
 que pode continuar rodando ao fechar a janela (as duas opções podem ser desligadas em
-⚙ Configurar).
+⚙ Configurações).
 
 **Instalação:** baixe o pacote do seu sistema na página de
 [Releases](https://github.com/marcio-goveia/coruja/releases). Todos já trazem Python, Qt e
@@ -253,7 +262,7 @@ confira o arquivo com o `SHA256SUMS` da página da release.
 (GNOME Keyring/KWallet, Gerenciador de Credenciais do Windows, Chaves do macOS).
 
 **Rodar a partir do código** (requer Python 3.10+ e `ffmpeg` no `PATH`; no Linux também o
-`notify-send`, para notificações com a foto do evento):
+`notify-send`, para notificações):
 
     ./run.sh               # Linux/macOS: executa (cria o .venv na 1ª vez)
     ./install.sh           # Linux: adiciona "Coruja" ao menu de aplicativos

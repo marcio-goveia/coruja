@@ -64,13 +64,13 @@ def safe_folder_name(name: str) -> str:
     return _UNSAFE_IN_NAMES.sub("_", name).strip(" ._") or "camera"
 
 
-def new_media_path(location: _Location, suffix: str, camera: str = "") -> Path:
-    """A timestamped file name in <user folder>/Coruja[/<camera>], creating the folder."""
+def new_media_path(location: _Location, suffix: str, camera: str = "", when: float | None = None) -> Path:
+    """A file name with the time (`when`, or now) in <user folder>/Coruja[/<camera>], creating the folder."""
     folder = user_folder(location) / "Coruja"
     if camera:
         folder /= safe_folder_name(camera)
     folder.mkdir(parents=True, exist_ok=True)
-    return folder / time.strftime(f"coruja_%Y-%m-%d_%H-%M-%S{suffix}")
+    return folder / time.strftime(f"coruja_%Y-%m-%d_%H-%M-%S{suffix}", time.localtime(when))
 
 
 def ffmpeg_path() -> str | None:

@@ -21,16 +21,19 @@ import psutil
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QImage
 
-from .alerts import AlertManager
+from .alerts import AlertEvent, AlertManager
 from .camera import CameraController
 from .config import SD_STREAM, CameraConfig, Config, forget_camera_secrets
+from .history import EventHistory, default_folder
 from .i18n import tr
 from .notifications import Notifier
 from .stream import CameraStream, ffmpeg_available
 
 log = logging.getLogger(__name__)
 
-MAX_EVENTS = 50
+MAX_EVENTS = 50  # per camera, kept in memory with their photos
+HISTORY_CLEANUP_MS = 60 * 60 * 1000  # the app may stay open for weeks
+MAX_HISTORY = 500  # per camera, shown when the event history is kept on disk
 
 
 class Demand(enum.IntEnum):
@@ -50,7 +53,7 @@ class CameraSession(QObject):
     frame_ready = Signal(QImage)
     audio_chunk = Signal(bytes)
     changed = Signal()  # name, connection, stream or alert state changed
-    alert_raised = Signal(str, str)  # (title, snapshot path or "")
+    alert_raised = Signal(object)  # AlertEvent
     stream_status = Signal(str)
     recording_saved = Signal(str)
 
@@ -69,10 +72,13 @@ class CameraSession(QObject):
         self.demand = Demand.BACKGROUND
         self.stream: CameraStream | None = None
         self.stream_name: str | None = None  # stream1/stream2 while the video runs
+        self._recording_since: float | None = None
         self.video_connected = False
         self.video_failed = False  # the video dropped or could not be opened; retrying
         self.last_alert: tuple[str, float] | None = None  # (title, time.time())
-        self.events: list[tuple[float, str, str]] = []  # newest first: (time, title, snapshot)
+        self.events: list[AlertEvent] = []  # newest first
+        # Set by the manager: stores the event in the history, if it is kept.
+        self.keep_event: Callable[[AlertEvent], AlertEvent] = lambda event: event
         self.control = CameraController(self)
         self._control_open = False
         # Last known control state, shown when the camera is selected again.
@@ -97,6 +103,11 @@ class CameraSession(QObject):
     @property
     def recording(self) -> bool:
         return bool(self.stream and self.stream.recording)
+
+    @property
+    def recording_since(self) -> float | None:
+        """When the current recording started (time.time())."""
+        return self._recording_since if self.recording else None
 
     def last_frame(self) -> np.ndarray | None:
         return self.stream.last_frame if self.stream else None
@@ -195,6 +206,7 @@ class CameraSession(QObject):
         if not self.stream:
             return False
         self.stream.start_recording(path)
+        self._recording_since = time.time()
         self.changed.emit()
         return True
 
@@ -205,12 +217,19 @@ class CameraSession(QObject):
         self.changed.emit()
 
     # ---------- alerts
-    def _on_alert(self, title: str, image: str) -> None:
-        self.last_alert = (title, time.time())
-        self.events.insert(0, (self.last_alert[1], title, image))
-        del self.events[MAX_EVENTS:]
-        self.alert_raised.emit(title, image)
+    def _on_alert(self, event: AlertEvent) -> None:
+        self.last_alert = (event.title, event.when)
+        self.events.insert(0, self.keep_event(event))
+        self.trim_events()
+        self.alert_raised.emit(event)
         self.changed.emit()
+
+    def trim_events(self) -> None:
+        """Bound the list, and more tightly the photos held in memory."""
+        del self.events[MAX_HISTORY if self.app_cfg.keep_history else MAX_EVENTS :]
+        in_memory = [i for i, event in enumerate(self.events) if event.photo]
+        for index in in_memory[MAX_EVENTS:]:
+            self.events[index] = self.events[index]._replace(photo=b"")
 
     def shutdown(self) -> None:
         self._stop_stream()
@@ -284,9 +303,11 @@ class CameraManager(QObject):
     camera_changed = Signal(str)  # camera id: connection or alert state
     frame_ready = Signal(str, QImage)  # (camera id, image)
     audio_chunk = Signal(bytes)  # the selected camera's sound
-    alert_raised = Signal(str, str, str)  # (camera id, title, snapshot path)
+    alert_raised = Signal(str, object)  # (camera id, AlertEvent)
     stream_status = Signal(str, str)  # (camera id, message)
     recording_saved = Signal(str, str)  # (camera id, path)
+    history_error = Signal(str)  # the event history could not be written
+    history_cleaned = Signal()  # old events were deleted
 
     def __init__(self, app_cfg: Config, notifier: Notifier, parent: QObject | None = None):
         super().__init__(parent)
@@ -298,8 +319,14 @@ class CameraManager(QObject):
         self.window_visible = True
         self.pip_active = False
         self._shut_down = False
+        self.history: EventHistory | None = None
         for cam in app_cfg.cameras:
             self._add_session(cam)
+        self.apply_history()
+        self._cleanup_timer = QTimer(self)
+        self._cleanup_timer.setInterval(HISTORY_CLEANUP_MS)
+        self._cleanup_timer.timeout.connect(self.clean_history)
+        self._cleanup_timer.start()
         if self.selected is None and self.sessions:
             self.selected_id = self.sessions[0].id
         self.load = LoadMonitor(self)
@@ -325,11 +352,67 @@ class CameraManager(QObject):
         session.frame_ready.connect(lambda image: self.frame_ready.emit(camera_id, image))
         session.audio_chunk.connect(lambda chunk: self._on_audio(camera_id, chunk))
         session.changed.connect(lambda: self.camera_changed.emit(camera_id))
-        session.alert_raised.connect(lambda title, image: self.alert_raised.emit(camera_id, title, image))
+        session.alert_raised.connect(lambda event: self.alert_raised.emit(camera_id, event))
         session.stream_status.connect(lambda message: self.stream_status.emit(camera_id, message))
         session.recording_saved.connect(lambda path: self.recording_saved.emit(camera_id, path))
+        session.keep_event = lambda event: self._keep_event(session, event)
         self.sessions.append(session)
         return session
+
+    # ---------- event history
+    def history_folder(self) -> Path:
+        chosen = self.app_cfg.history_folder
+        return Path(chosen) if chosen else default_folder()
+
+    def apply_history(self) -> None:
+        """Follow the history settings: store what is still only in memory, show what is stored.
+
+        Turning it off, or changing the folder, leaves the stored files where they are.
+        """
+        if not self.app_cfg.keep_history:
+            self.history = None
+            return
+        folder = self.history_folder()
+        if self.history is not None and self.history.folder == folder:
+            self.clean_history()
+            return
+        self.history = EventHistory(folder)
+        for session in self.sessions:
+            # Oldest first, as the index is written in order.
+            unsaved = [self._keep_event(session, e) for e in reversed(session.events) if not e.stored]
+            session.events = [e for e in reversed(unsaved) if not e.stored]
+        stored = self.history.load(MAX_HISTORY)
+        for session in self.sessions:
+            events = [*session.events, *stored.get(session.id, [])]
+            session.events = sorted(events, key=lambda e: e.when, reverse=True)
+            session.trim_events()
+        self.clean_history()
+
+    def clean_history(self) -> None:
+        """Delete the stored events older than the user's limit, if there is one."""
+        days = self.app_cfg.history_days
+        if self.history is None or days <= 0:
+            return
+        limit = time.time() - days * 24 * 60 * 60
+        try:
+            deleted = self.history.delete_before(limit)
+        except OSError as exc:
+            log.error("Could not clean the event history: %s", exc)
+            return
+        if deleted:
+            for session in self.sessions:
+                session.events = [e for e in session.events if not (e.stored and e.when < limit)]
+            self.history_cleaned.emit()
+
+    def _keep_event(self, session: CameraSession, event: AlertEvent) -> AlertEvent:
+        if self.history is None:
+            return event
+        try:
+            return self.history.add(event, session.id, session.name)
+        except OSError as exc:  # it stays in memory
+            log.error("Could not store an event in the history: %s", exc)
+            self.history_error.emit(str(exc))
+            return event
 
     def add_camera(self, cam: CameraConfig) -> None:
         self.app_cfg.cameras.append(cam)
@@ -436,6 +519,7 @@ class CameraManager(QObject):
 
     def shutdown(self) -> None:
         self._shut_down = True
+        self._cleanup_timer.stop()
         self.load.stop()
         for session in self.sessions:
             session.shutdown()

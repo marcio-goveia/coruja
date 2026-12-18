@@ -1,7 +1,8 @@
 import numpy as np
 import pytest
+from PySide6.QtGui import QImage
 
-from coruja.alerts import AlertManager
+from coruja.alerts import AlertEvent, AlertManager
 from coruja.config import CameraConfig, Config
 
 
@@ -27,7 +28,7 @@ def setup(qtbot, notifier):
 def test_cooldown_per_kind(setup, notifier):
     _cfg, manager, clock = setup
     raised: list[str] = []
-    manager.alert_raised.connect(lambda title, _image: raised.append(title))
+    manager.alert_raised.connect(lambda event: raised.append(event.title))
 
     assert manager.raise_alert("motion")
     assert not manager.raise_alert("motion")  # within the cooldown
@@ -37,13 +38,12 @@ def test_cooldown_per_kind(setup, notifier):
 
     assert raised == ["Motion detected", "Baby crying", "Motion detected"]
     assert [n["urgent"] for n in notifier.sent] == [False, True, False]
-    assert all(n["image"] for n in notifier.sent)  # snapshot attached
 
 
 def test_test_notification_ignores_the_cooldown_and_history(setup, notifier):
     _cfg, manager, _clock = setup
     raised: list[str] = []
-    manager.alert_raised.connect(lambda title, _image: raised.append(title))
+    manager.alert_raised.connect(lambda event: raised.append(event.title))
     assert manager.raise_alert("test")
     assert manager.raise_alert("test")
     assert len(notifier.sent) == 2
@@ -99,3 +99,16 @@ def test_notification_names_the_camera(qtbot, notifier):
     manager.raise_alert("cry")
     assert notifier.sent[0]["title"] == "Nursery: Baby crying"
     manager.shutdown()
+
+
+def test_only_motion_keeps_a_photo_and_nothing_is_written(setup, isolated_home, tmp_path):
+    _cfg, manager, _clock = setup
+    events: list[AlertEvent] = []
+    manager.alert_raised.connect(events.append)
+    before = set(tmp_path.rglob("*"))
+    manager.raise_alert("motion")
+    manager.raise_alert("cry")
+    motion, cry = events
+    assert QImage.fromData(motion.photo).width() == 160
+    assert cry.photo == b""
+    assert set(tmp_path.rglob("*")) == before

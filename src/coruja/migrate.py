@@ -8,10 +8,13 @@ version still works if someone goes back to it.
 import logging
 import os
 import shutil
+from pathlib import Path
 
 import keyring
 
+from . import APP_SLUG
 from .config import KEYRING_SERVICE, SECRET_FIELDS, config_file
+from .resources import app_dir
 
 log = logging.getLogger(__name__)
 
@@ -44,3 +47,19 @@ def import_legacy_settings() -> bool:
             log.warning("Could not import a password from the keyring: %s", exc)
     log.info("Imported the settings of Tapo C200 from %s", old_file.parent)
     return True
+
+
+def delete_stored_alert_photos() -> None:
+    """Up to 2.0.1 every alert left a photo in the cache folder; they are now kept in memory."""
+    cache = app_dir("cache")
+    folders = [cache / "events"]
+    if not os.environ.get("CORUJA_DATA_DIR"):
+        # The same folder under the old app name (on Windows the name is not the last part).
+        parts = list(cache.parts)
+        if APP_SLUG in parts:
+            parts[len(parts) - 1 - parts[::-1].index(APP_SLUG)] = LEGACY_FOLDER
+            folders.append(Path(*parts) / "events")
+    for folder in folders:
+        if folder.is_dir():
+            shutil.rmtree(folder, ignore_errors=True)
+            log.info("Deleted the alert photos stored by older versions in %s", folder)

@@ -1,6 +1,4 @@
-"""The "Audio and alerts" tab: sound, notification settings and recent events."""
-
-import time
+"""The "Audio and alerts" tab: sound and notification settings."""
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -9,8 +7,6 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
-    QListWidget,
-    QListWidgetItem,
     QSlider,
     QSpinBox,
     QVBoxLayout,
@@ -21,8 +17,6 @@ from .. import i18n
 from ..config import CameraConfig, Config
 from ..i18n import tr
 from .widgets import make_button, make_combo
-
-MAX_EVENTS = 50
 
 
 def _sensitivity_items() -> list[tuple[str, str]]:
@@ -51,7 +45,6 @@ class AlertsTab(QWidget):
         layout.addWidget(self._build_audio())
         layout.addWidget(self._build_notifications())
         layout.addWidget(self._build_shared_alerts())
-        layout.addWidget(self._build_events())
         layout.addStretch()
         self._update_enabled_states()
 
@@ -141,14 +134,6 @@ class AlertsTab(QWidget):
         self.cooldown.valueChanged.connect(self._on_settings_changed)
         return group
 
-    def _build_events(self) -> QGroupBox:
-        group = QGroupBox(tr("Recent events"))
-        layout = QVBoxLayout(group)
-        self.events = QListWidget()
-        self.events.setMinimumHeight(110)
-        layout.addWidget(self.events)
-        return group
-
     # ---------- changes made by the user
     def _on_audio_toggled(self, enabled: bool) -> None:
         self.app_cfg.audio_enabled = enabled
@@ -195,17 +180,3 @@ class AlertsTab(QWidget):
 
     def set_motion_status(self, text: str) -> None:
         self.motion_status.setText(text)
-
-    def set_events(self, events: list[tuple[float, str, str]]) -> None:
-        """The camera's history, newest first: (time, title, snapshot path)."""
-        self.events.clear()
-        for when, title, image_path in reversed(events[:MAX_EVENTS]):
-            self.add_event(title, image_path, when)
-
-    def add_event(self, title: str, image_path: str = "", when: float | None = None) -> None:
-        item = QListWidgetItem(f"{time.strftime('%H:%M:%S', time.localtime(when))}  {title}")
-        if image_path:
-            item.setToolTip(image_path)
-        self.events.insertItem(0, item)
-        while self.events.count() > MAX_EVENTS:
-            self.events.takeItem(self.events.count() - 1)

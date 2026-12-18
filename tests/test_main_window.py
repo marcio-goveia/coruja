@@ -1,12 +1,16 @@
 """Main window behavior, offscreen, with the cameras and the network stubbed out."""
 
+import time
+from types import SimpleNamespace
+
+import numpy as np
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QMessageBox
 
 from coruja import config as config_mod
-from coruja import i18n
+from coruja import i18n, resources
 from coruja import session as session_module
 from coruja.camera import CameraController
 from coruja.config import CameraConfig, Config
@@ -14,6 +18,7 @@ from coruja.session import Demand, View
 from coruja.ui import camera_dialog
 from coruja.ui import main_window as main_window_module
 from coruja.ui.main_window import MainWindow
+from coruja.ui.video_bar import VideoBar
 
 
 def cameras(count: int) -> list[CameraConfig]:
@@ -70,7 +75,7 @@ def test_one_camera_opens_large_without_the_mosaic(qtbot, make_window):
     window = make_window(1)
     assert window.cameras.view == View.FOCUS
     assert not window.nav.grid_button.isVisible()
-    assert window.windowTitle() == "Coruja — Living room"
+    assert window.windowTitle() == "Living room — Coruja"
 
 
 def test_several_cameras_open_in_the_mosaic(qtbot, make_window):
@@ -362,3 +367,95 @@ def test_the_same_ip_cannot_be_added_twice(qtbot, monkeypatch):
     dialog._accept()
     assert warnings == ["Camera already added"]
     assert dialog.result_camera.host == ""
+
+
+def test_clicking_a_motion_event_shows_its_photo_and_saves_it(qtbot, make_window, monkeypatch, tmp_path):
+    monkeypatch.setattr(resources, "user_folder", lambda _location: tmp_path / "Pictures")
+    window = make_window()
+    session = window.selected
+    stream = SimpleNamespace(last_frame=np.zeros((90, 160, 3), np.uint8))
+    monkeypatch.setattr(session, "last_frame", lambda: stream.last_frame)
+    monkeypatch.setattr(session.alerts, "_frame_source", session.last_frame)
+    session.alerts.raise_alert("motion")
+    session.alerts.raise_alert("cry")
+    rows = window.events_tab.list
+    assert [rows.item(i).text().endswith("photo") for i in range(2)] == [False, True]
+
+    rows.itemClicked.emit(rows.item(0))  # crying: no photo
+    assert not window.photo_dialog.isVisible()
+    rows.itemClicked.emit(rows.item(1))
+    dialog = window.photo_dialog
+    assert dialog.isVisible() and dialog.view.image.width() == 160
+    assert "Living room" in dialog.windowTitle()
+    assert not (tmp_path / "Pictures").exists()
+    dialog.save_button.click()
+    saved = list((tmp_path / "Pictures" / "Coruja" / "Living room").glob("*.jpg"))
+    assert len(saved) == 1 and saved[0].read_bytes() == session.events[1].photo
+    assert not dialog.save_button.isEnabled()
+
+    window.cameras.set_view(View.GRID)
+    window.cameras.set_view(View.FOCUS)
+    window._on_selection_changed()  # the tabs are rebuilt: the photos are still there
+    window.hide()
+    assert not dialog.isVisible()
+
+
+def test_events_tab_follows_the_camera_and_new_alerts(qtbot, make_window):
+    window = make_window(2)
+    first, second = window.cameras.sessions
+    window.cameras.select(first.id)
+    assert window.tabs.tabText(2) == "Events"
+    assert window.events_tab.hint.text() == "No events yet."
+    window.tabs.setCurrentIndex(2)
+    first.alerts.raise_alert("cry")
+    second.alerts.raise_alert("motion")
+    assert window.events_tab.list.count() == 1
+    assert "⚙ Settings" in window.events_tab.hint.text()
+    window.cameras.select(second.id)
+    assert window.tabs.currentIndex() == 2  # the same tab stays open
+    assert "Motion detected" in window.events_tab.list.item(0).text()
+
+
+def test_video_bar_follows_the_recording_and_the_sound(qtbot, make_window, monkeypatch):
+    window = make_window(2)
+    first, second = window.cameras.sessions
+    window.cameras.select(first.id)
+    bar = window.video_bar
+    assert bar.record.text() == "Record"
+    monkeypatch.setattr(type(first), "recording", property(lambda self: self is first))
+    first._recording_since = time.time() - 65
+    window._on_camera_changed(first.id)
+    assert bar.record.text() == "01:05"
+    window.cameras.select(second.id)
+    assert bar.record.text() == "Record"  # only the first camera is recording
+    window.cameras.select(first.id)
+    assert bar.record.text() == "01:05"
+
+    enabled = window.cfg.audio_enabled
+    bar.audio.click()
+    assert window.cfg.audio_enabled is not enabled
+
+
+def test_video_bar_drops_the_labels_when_narrow(qtbot):
+    bar = VideoBar()
+    qtbot.addWidget(bar)
+    bar.resize(900, bar.height())
+    bar._fit()
+    assert bar.photo.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+    bar.resize(300, bar.height())
+    bar._fit()
+    assert bar.photo.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonIconOnly
+
+
+def test_settings_and_camera_menu(qtbot, make_window, monkeypatch):
+    calls: list[str] = []
+    monkeypatch.setattr(MainWindow, "open_settings", lambda self: calls.append("settings"))
+    monkeypatch.setattr(MainWindow, "_confirm_reboot", lambda self: calls.append("reboot"))
+    monkeypatch.setattr(MainWindow, "edit_camera", lambda self, cid: calls.append(cid))
+    window = make_window(2)
+    assert window.nav.settings_button.isVisible()  # in the mosaic too
+    window.nav.settings_button.click()
+    actions = {a.text(): a for a in window.camera_menu_button.menu().actions()}
+    actions["Reboot camera…"].trigger()
+    actions["Edit camera…"].trigger()
+    assert calls == ["settings", "reboot", window.selected.id]

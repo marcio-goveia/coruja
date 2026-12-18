@@ -19,9 +19,21 @@ All notable changes to this project are documented here. The format follows
 - Picture-in-Picture: a menu to switch cameras, and a notice when another camera raises an
   alert (click it to switch).
 - A warning when the computer cannot keep up with the number of cameras (high CPU use).
+- An **Events** tab with the alerts of each camera. Click a motion alert to see its photo, and
+  save it if you want to keep it.
+- **Event history** (⚙ Settings, off by default): keeps the events and their photos in a folder
+  of your choice, and shows the latest 500 of each camera when the app starts again. Old events can be deleted
+  automatically after 7, 30, 90 or 365 days.
 
 ### Changed
 
+- The buttons moved next to what they act on: photo, record (now with the elapsed time), sound,
+  PiP and full screen in a bar under the video; reconnect and reboot in the ⋮ menu next to the
+  camera name; ⚙ Settings at the bottom of the camera list, also available from the mosaic.
+- Alerts no longer write photos to disk: the photo of each motion alert stays in memory and is
+  discarded when the app closes, unless you save it or turn on the event history. Crying alerts have no photo. The photos
+  stored by older versions are deleted on the first start.
+- Notifications show the app icon instead of a photo of the camera.
 - Notifications start with the camera name, e.g. "Nursery: Baby crying".
 - Motion and crying alerts are set per camera; "Pause all alerts" (in the Audio and alerts
   tab and in the tray menu) silences every camera at once.

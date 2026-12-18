@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication
 from . import APP_ID, APP_NAME, APP_SLUG, __version__, i18n
 from . import config as config_mod
 from .log import log_file, setup_logging
-from .migrate import import_legacy_settings
+from .migrate import delete_stored_alert_photos, import_legacy_settings
 from .resources import IS_LINUX
 
 log = logging.getLogger(__name__)
@@ -73,6 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setDesktopFileName(APP_ID)
     app.setQuitOnLastWindowClosed(False)  # may keep running in the tray; quitting is explicit
     import_legacy_settings()  # first start after the rename from "Tapo C200"
+    delete_stored_alert_photos()
     cfg = config_mod.load()
     i18n.set_language(cfg.language)
     i18n.install_qt_translations(app)

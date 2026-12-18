@@ -159,21 +159,25 @@ _TABLE = [
     ("Auto", "Automática", "Automática"),
     ("Always on", "Sempre ligada", "Siempre encendida"),
     ("Off", "Desligada", "Apagada"),
-    ("📷 Photo", "📷 Foto", "📷 Foto"),
+    ("Photo", "Foto", "Foto"),
+    ("Record", "Gravar", "Grabar"),
+    ("Stop recording", "Parar gravação", "Detener grabación"),
+    ("Full screen", "Tela cheia", "Pantalla completa"),
+    (
+        "Full screen (F11 or double click)",
+        "Tela cheia (F11 ou duplo clique)",
+        "Pantalla completa (F11 o doble clic)",
+    ),
+    ("Camera options", "Opções da câmera", "Opciones de la cámara"),
+    ("Reconnect", "Reconectar", "Reconectar"),
+    ("Reboot camera…", "Reiniciar câmera…", "Reiniciar cámara…"),
     ("Save image (Ctrl+S)", "Salvar imagem (Ctrl+S)", "Guardar imagen (Ctrl+S)"),
-    ("⏺ Record", "⏺ Gravar", "⏺ Grabar"),
     ("Record video (Ctrl+R)", "Gravar vídeo (Ctrl+R)", "Grabar video (Ctrl+R)"),
-    ("⏹ Stop", "⏹ Parar", "⏹ Detener"),
-    ("⛶ Full screen", "⛶ Tela cheia", "⛶ Pantalla completa"),
-    ("F11 / double click", "F11 / duplo clique", "F11 / doble clic"),
-    ("⚙ Settings", "⚙ Configurar", "⚙ Configurar"),
     (
         "Floating always-on-top video (Ctrl+P)",
         "Vídeo flutuante sempre no topo (Ctrl+P)",
         "Video flotante siempre visible (Ctrl+P)",
     ),
-    ("↻ Reconnect", "↻ Reconectar", "↻ Reconectar"),
-    ("⏻ Reboot camera", "⏻ Reiniciar câmera", "⏻ Reiniciar cámara"),
     (
         SHORTCUTS_HINT,
         "<small>Setas/WASD movem · F11 tela cheia · Ctrl+P PiP · Ctrl+M som · Ctrl+S foto</small>",
@@ -216,7 +220,18 @@ _TABLE = [
         "Tiempo mínimo entre dos alertas del mismo tipo",
     ),
     ("Test notification", "Testar notificação", "Probar notificación"),
-    ("Recent events", "Eventos recentes", "Eventos recientes"),
+    ("Events", "Eventos", "Eventos"),
+    ("No events yet.", "Nenhum evento ainda.", "Aún no hay eventos."),
+    (
+        "Click a motion event to see its photo.",
+        "Clique em um evento de movimento para ver a foto.",
+        "Haz clic en un evento de movimiento para ver la foto.",
+    ),
+    (
+        "Events are discarded when the app closes. To keep them, see ⚙ Settings.",
+        "Os eventos são descartados ao fechar o app. Para mantê-los, veja ⚙ Configurações.",
+        "Los eventos se descartan al cerrar la app. Para conservarlos, ve a ⚙ Configuración.",
+    ),
     ("Connecting to the camera control…", "Conectando ao controle…", "Conectando al control…"),
     (
         "ffmpeg was not found: install it to see the video",
@@ -343,7 +358,6 @@ _TABLE = [
     ("Sound", "Som", "Sonido"),
     ("Take photo", "Tirar foto", "Tomar foto"),
     ("Start recording", "Iniciar gravação", "Iniciar grabación"),
-    ("Stop recording", "Parar gravação", "Detener grabación"),
     ("Quit", "Sair", "Salir"),
     # PiP
     ("Sound on/off (Ctrl+M)", "Ligar/desligar som (Ctrl+M)", "Activar/desactivar sonido (Ctrl+M)"),
@@ -376,6 +390,66 @@ _TABLE = [
     ),
     ("Click a camera to use it.", "Clique em uma câmera para usá-la.", "Haz clic en una cámara para usarla."),
     ("Close", "Fechar", "Cerrar"),
+    (
+        "Keep the event history and its photos",
+        "Manter o histórico de eventos e as fotos",
+        "Conservar el historial de eventos y las fotos",
+    ),
+    ("Delete automatically", "Apagar automaticamente", "Borrar automáticamente"),
+    ("Never", "Nunca", "Nunca"),
+    ("After {days} days", "Após {days} dias", "Después de {days} días"),
+    ("Choose…", "Escolher…", "Elegir…"),
+    ("Folder", "Pasta", "Carpeta"),
+    ("Event history", "Histórico de eventos", "Historial de eventos"),
+    (
+        "Off: events and photos are discarded when the app closes. On: they are stored in this "
+        "folder. Automatic deletion removes old events and their photos for good, starting when you "
+        "save. Changing the folder does not move what is stored.",
+        "Desligado: eventos e fotos são descartados ao fechar o app. Ligado: ficam guardados nesta "
+        "pasta. A limpeza automática apaga de vez os eventos antigos e suas fotos, já ao salvar. "
+        "Trocar a pasta não move o que já está guardado.",
+        "Desactivado: los eventos y las fotos se descartan al cerrar la app. Activado: se guardan en "
+        "esta carpeta. El borrado automático elimina para siempre los eventos antiguos y sus fotos, ya "
+        "al guardar. Cambiar la carpeta no mueve lo ya guardado.",
+    ),
+    (
+        "Folder for the event history",
+        "Pasta para o histórico de eventos",
+        "Carpeta para el historial de eventos",
+    ),
+    (
+        "This folder cannot be used: {error}",
+        "Não é possível usar esta pasta: {error}",
+        "No se puede usar esta carpeta: {error}",
+    ),
+    (
+        "Could not store the event: {error}",
+        "Não foi possível guardar o evento: {error}",
+        "No se pudo guardar el evento: {error}",
+    ),
+    (
+        "Kept in the event history: {path}",
+        "Guardada no histórico de eventos: {path}",
+        "Guardada en el historial de eventos: {path}",
+    ),
+    (
+        "The photo file was not found",
+        "O arquivo da foto não foi encontrado",
+        "No se encontró el archivo de la foto",
+    ),
+    ("photo", "foto", "foto"),
+    ("Click to see the photo", "Clique para ver a foto", "Haz clic para ver la foto"),
+    ("Save photo", "Salvar foto", "Guardar foto"),
+    (
+        "Photos not saved are discarded when the app closes.",
+        "As fotos não salvas são descartadas ao fechar o app.",
+        "Las fotos no guardadas se descartan al cerrar la app.",
+    ),
+    (
+        "Could not save the photo: {error}",
+        "Não foi possível salvar a foto: {error}",
+        "No se pudo guardar la foto: {error}",
+    ),
     ("Connected", "Conectada", "Conectada"),
     ("Disconnected, retrying", "Desconectada, tentando de novo", "Desconectada, reintentando"),
     (

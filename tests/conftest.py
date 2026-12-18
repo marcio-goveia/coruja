@@ -46,10 +46,8 @@ class FakeNotifier:
     def __init__(self):
         self.sent: list[dict] = []
 
-    def notify(self, title, body, image_path=None, urgent=False, play_sound=True):
-        self.sent.append(
-            {"title": title, "body": body, "image": image_path, "urgent": urgent, "sound": play_sound}
-        )
+    def notify(self, title, body, urgent=False, play_sound=True):
+        self.sent.append({"title": title, "body": body, "urgent": urgent, "sound": play_sound})
 
 
 @pytest.fixture
