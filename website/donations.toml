@@ -2,8 +2,8 @@
 
 [pix]
 key = "83e989e4-5366-4af1-ad29-90a731c9bb81"
-name = ""  # up to 25 characters, no accents
-city = ""  # up to 15 characters, no accents
+name = "MARCIO SILVA GOVEIA DE SO"  # up to 25 characters, no accents
+city = "PRESIDENTE DUTR"  # up to 15 characters, no accents
 
 # Other ways are buttons with a link. To add one, uncomment it and fill in the address
 # (and add it to .github/FUNDING.yml):
