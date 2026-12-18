@@ -5,8 +5,8 @@
 # part of the code, so the suggested one is only text on the page).
 code = "00020126650014br.gov.bcb.pix013683e989e4-5366-4af1-ad29-90a731c9bb810203Pix5204000053039865802BR5925MARCIO_SILVA_GOVEIA_DE_SO6015PRESIDENTE_DUTR62130509CorujaApp6304FBF4"
 
-# Other ways are buttons with a link. Each id has a short note in website/text/*.toml, under
-# [support.notes]. Keep .github/FUNDING.yml in step.
+# Other ways are buttons with a link. Each id needs a note in website/text/*.toml, under
+# [support.notes], an icon in website/static/icons and a color in website/static/style.css. Keep .github/FUNDING.yml in step.
 
 [[links]]
 id = "paypal"

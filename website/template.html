@@ -160,7 +160,7 @@
     <div class="pix">
       <img src="{{ root }}pix.svg" alt="{{ t.support.qr_alt }}" width="220" height="220">
       <div>
-        <h3>Pix</h3>
+        <h3 class="pix-name"><img src="{{ root }}icons/pix.svg" alt="" width="28" height="28">Pix</h3>
         <p>{{ t.support.pix }}</p>
         <p><strong>{{ t.support.suggestion }}</strong></p>
         <label for="pix-code">{{ t.support.code_label }}</label>
@@ -174,7 +174,10 @@
     <ul class="ways">
       {% for link in donation_links %}
       <li>
-        <a class="button quiet" href="{{ link.url }}">{{ link.label }}</a>
+        <a class="button donate {{ link.id }}" href="{{ link.url }}">
+          <img src="{{ root }}icons/{{ link.id }}.svg" alt="" width="24" height="24">
+          {{ t.support.donate_with }} {{ link.label }}
+        </a>
         <span class="fine">{{ t.support.notes[link.id] }}</span>
       </li>
       {% endfor %}

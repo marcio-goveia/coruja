@@ -95,6 +95,7 @@ pix = "For bank accounts in Brazil. Scan the QR code in your bank app, or copy t
 suggestion = "Suggested amount: R$ 20.00"
 qr_alt = "QR code to donate with Pix"
 code_label = "Pix code"
+donate_with = "Donate with"
 copy_button = "Copy code"
 copied = "Copied"
 failed = "Could not copy. The code is selected: copy it yourself."

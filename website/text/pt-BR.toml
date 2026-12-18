@@ -95,6 +95,7 @@ pix = "Leia o QR code no app do seu banco, ou copie o código e cole em “Pix c
 suggestion = "Valor sugerido: R$ 20,00"
 qr_alt = "QR code para doar com Pix"
 code_label = "Código Pix"
+donate_with = "Doar com"
 copy_button = "Copiar código"
 copied = "Copiado"
 failed = "Não foi possível copiar. O código está selecionado: copie manualmente."
