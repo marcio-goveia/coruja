@@ -39,8 +39,12 @@
   </branding>
   <screenshots>
     <screenshot type="default">
-      <caption>Live video, with audio and alert settings</caption>
-      <image type="source" width="1948" height="1078">https://raw.githubusercontent.com/marcio-goveia/coruja/v2.0.0/docs/screenshots/main-window.png</image>
+      <caption>All cameras in a mosaic, with a motion alert</caption>
+      <image type="source" width="2190" height="1170">https://raw.githubusercontent.com/marcio-goveia/coruja/v2.1.0/docs/screenshots/mosaic.jpg</image>
+    </screenshot>
+    <screenshot>
+      <caption>One camera large, with its controls</caption>
+      <image type="source" width="2190" height="1170">https://raw.githubusercontent.com/marcio-goveia/coruja/v2.1.0/docs/screenshots/main-window.jpg</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
@@ -52,6 +56,12 @@
     <internet>offline-only</internet>
   </requires>
   <releases>
+    <release version="2.1.0" date="2026-12-18">
+      <description>
+        <p>Several cameras, in a mosaic or one large, with network search to add them. A new Events
+          tab with the photos of motion alerts and an optional history. Much lower CPU use.</p>
+      </description>
+    </release>
     <release version="2.0.1" date="2026-12-17">
       <description>
         <p>The app closes right away instead of taking about 3 seconds. The Picture-in-Picture

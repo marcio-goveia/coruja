@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-18
+
 ### Added
 
 - **Several cameras.** Add as many cameras as you like (Add camera, on the left). With two or

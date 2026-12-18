@@ -8,7 +8,7 @@ import os
 for _name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
     os.environ.setdefault(_name, "1")
 
-__version__ = "2.0.1"
+__version__ = "2.1.0"
 APP_ID = "io.github.marcio_goveia.Coruja"
 APP_NAME = "Coruja"
 APP_SLUG = "coruja"  # folder and executable name
