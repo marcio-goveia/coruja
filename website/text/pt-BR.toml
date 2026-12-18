@@ -1,0 +1,107 @@
+title = "Coruja: app de computador para câmeras Tapo C200"
+description = "Veja e controle câmeras TP-Link Tapo C200 pelo computador, com alertas de movimento e de choro de bebê. Gratuito e de código aberto, para Windows, macOS e Linux."
+skip = "Ir para o conteúdo"
+features_title = "O que ele faz"
+sample_note = "Os ambientes nas imagens são fictícios, não são casas reais. O app também está disponível em português."
+
+[language_names]
+en = "English"
+pt-BR = "Português (Brasil)"
+
+[nav]
+label = "Seções da página"
+language = "Idioma"
+download = "Baixar"
+install = "Instalar"
+support = "Apoiar"
+
+[hero]
+icon_alt = "Ícone do Coruja: uma coruja de olhos azuis"
+tagline = "Fique de olho nas suas câmeras Tapo C200 pelo computador"
+lead = "O Coruja mostra suas câmeras ao vivo, move cada uma delas e avisa quando algo se mexe ou o bebê chora, tudo pela sua própria rede."
+download = "Baixar"
+download_windows = "Baixar para Windows"
+source = "Ver no GitHub"
+version = "Versão"
+free = "gratuito e de código aberto"
+
+[mosaic]
+alt = "Janela do Coruja com quatro câmeras em mosaico e um alerta de movimento na sala"
+
+[[features]]
+name = "Várias câmeras"
+text = "Todas em um mosaico, ou uma grande com os controles. “Buscar na rede” encontra as câmeras para você."
+[[features]]
+name = "Alertas de movimento"
+text = "Cada câmera pode avisar quando há movimento. Clique no evento para ver a foto daquele momento."
+[[features]]
+name = "Alertas de choro de bebê"
+text = "Uma IA que roda no seu computador escuta o áudio da câmera e avisa quando o bebê chora."
+[[features]]
+name = "Mova a câmera"
+text = "Use as setas, o teclado ou clique no vídeo para mirar. Salve posições e volte a elas quando quiser."
+[[features]]
+name = "Fotos e gravações"
+text = "Salve fotos e vídeos nas suas próprias pastas. Manter um histórico de eventos é opcional."
+[[features]]
+name = "Fica na sua rede"
+text = "Vídeo, som e alertas são tratados no seu computador. O Coruja não tem conta nem servidor próprio."
+
+[focus]
+title = "Tudo de uma câmera em um só lugar"
+text = "Vídeo e som ao vivo, movimento, posições salvas, modo privacidade, visão noturna e rastreamento automático, com foto e gravação a um clique."
+alt = "Janela do Coruja com a câmera da sala grande, a barra com foto, gravação, som, PiP e tela cheia, e os controles de movimento"
+
+[pip]
+title = "Continue vendo enquanto faz outra coisa"
+text = "O Picture-in-Picture deixa a câmera em uma janela pequena por cima dos outros apps. Dali você ainda move a câmera e troca para outra."
+alt = "Janela flutuante pequena com a câmera da sala sobre a área de trabalho"
+
+[download]
+title = "Baixar"
+text = "Já vem com tudo; não é preciso instalar mais nada. Estes links são da"
+release = "versão"
+windows_needs = "Windows 10 ou 11, 64 bits"
+macos_needs = "macOS 14 ou mais novo"
+linux_needs = "x86_64. Ubuntu 24.04, Zorin OS 18, Debian 13, Fedora 40 ou mais novos; o Flatpak roda em qualquer distribuição"
+installer = "Instalador"
+portable = "Portátil"
+checksums = "Para conferir um download:"
+
+[install]
+title = "Instalação"
+unsigned_title = "O Windows e o macOS mostram um aviso na primeira vez."
+unsigned = "Os pacotes ainda não são assinados com um certificado pago de desenvolvedor. Os passos abaixo mostram como abrir o app mesmo assim."
+windows = [
+  "Execute o instalador. Ele instala só para o seu usuário, sem pedir administrador.",
+  "Se aparecer “O Windows protegeu o computador”, clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>.",
+  "Abra o Coruja pelo menu Iniciar.",
+]
+macos = [
+  "Abra o <code>.dmg</code> e arraste o <strong>Coruja</strong> para Aplicativos.",
+  "Abra o app uma vez. O macOS diz que não pode verificar o desenvolvedor.",
+  "Vá em <strong>Ajustes do Sistema › Privacidade e Segurança</strong>, ache a mensagem sobre o Coruja e clique em <strong>Abrir Mesmo Assim</strong>.",
+  "No macOS 15 ou mais novo, permita que o app encontre dispositivos na rede local; sem isso ele não alcança a câmera.",
+]
+deb = ".deb (Ubuntu, Zorin OS, Mint, Debian)"
+tar = "<code>.tar.gz</code>: extraia e rode <code>./app/coruja</code>, ou <code>./install.sh</code> para criar o atalho no menu."
+camera_title = "Conectando a câmera"
+camera = "No app Tapo, crie uma conta da câmera em <strong>Configurações › Configurações avançadas › Conta da câmera</strong> e use-a no Coruja. Para mover a câmera, o Coruja também precisa da senha da sua conta Tapo. As senhas ficam no chaveiro do sistema."
+
+[support]
+title = "Apoie o projeto"
+text = "O Coruja é gratuito e feito nas horas vagas. Se ele é útil para você, ajude com qualquer valor."
+pix = "Leia o QR code no app do seu banco, ou copie o código e cole em “Pix copia e cola”. Você escolhe o valor."
+qr_alt = "QR code para doar com Pix"
+code_label = "Código Pix"
+copy_button = "Copiar código"
+copied = "Copiado"
+failed = "Não foi possível copiar. O código está selecionado: copie manualmente."
+
+[footer]
+independent = "O Coruja é um projeto independente. Não é feito, endossado nem mantido pela TP-Link. Tapo é uma marca da TP-Link."
+repository = "Código-fonte"
+changelog = "Histórico de versões"
+license = "Licença MIT"
+issues = "Relatar um problema"
+privacy = "Esta página não usa cookies nem rastreadores."

@@ -1,0 +1,107 @@
+title = "Coruja: desktop app for Tapo C200 cameras"
+description = "Watch and control TP-Link Tapo C200 cameras from your computer, with motion and baby-crying alerts. Free and open source, for Windows, macOS and Linux."
+skip = "Skip to content"
+features_title = "What it does"
+sample_note = "The rooms in the screenshots are sample images, not real homes."
+
+[language_names]
+en = "English"
+pt-BR = "Português (Brasil)"
+
+[nav]
+label = "Page sections"
+language = "Language"
+download = "Download"
+install = "Install"
+support = "Support"
+
+[hero]
+icon_alt = "Coruja icon: an owl with blue eyes"
+tagline = "Keep an eye on your Tapo C200 cameras from your computer"
+lead = "“Coruja” is Portuguese for owl. It shows your cameras live, moves them, and tells you when something moves or the baby cries, all over your own network."
+download = "Download"
+download_windows = "Download for Windows"
+source = "View on GitHub"
+version = "Version"
+free = "free and open source"
+
+[mosaic]
+alt = "Coruja window with four cameras in a mosaic and a motion alert on the living room"
+
+[[features]]
+name = "Several cameras"
+text = "All of them in a mosaic, or one large with its controls. “Search the network” finds cameras for you."
+[[features]]
+name = "Motion alerts"
+text = "Each camera can notify you of motion. Click the event to see the photo of that moment."
+[[features]]
+name = "Baby crying alerts"
+text = "An AI model that runs on your computer listens to the camera audio and tells you when the baby cries."
+[[features]]
+name = "Move the camera"
+text = "Use the arrows, the keyboard or click on the video to aim. Save positions and return to them."
+[[features]]
+name = "Photos and recordings"
+text = "Save photos and videos to your own folders. Keeping a history of events is optional."
+[[features]]
+name = "Stays on your network"
+text = "Video, sound and alerts are handled on your computer. Coruja has no account and no server of its own."
+
+[focus]
+title = "Everything about one camera in one place"
+text = "Live audio and video, pan and tilt, saved positions, privacy mode, night vision and auto tracking, with photo and recording one click away."
+alt = "Coruja window with the living room camera large, the bar with photo, record, sound, PiP and full screen, and the movement controls"
+
+[pip]
+title = "Keep watching while you do something else"
+text = "Picture-in-Picture puts the camera in a small window on top of your other apps. You can still move the camera and switch to another one from there."
+alt = "Small floating window with the living room camera over the desktop"
+
+[download]
+title = "Download"
+text = "Everything is included; there is nothing else to install. These links are for"
+release = "version"
+windows_needs = "Windows 10 or 11, 64-bit"
+macos_needs = "macOS 14 or newer"
+linux_needs = "x86_64. Ubuntu 24.04, Zorin OS 18, Debian 13, Fedora 40 or newer; Flatpak runs on any distribution"
+installer = "Installer"
+portable = "Portable"
+checksums = "To check a download:"
+
+[install]
+title = "Installation"
+unsigned_title = "Windows and macOS will show a warning the first time."
+unsigned = "The packages are not signed with a paid developer certificate yet. The steps below show how to open the app anyway."
+windows = [
+  "Run the installer. It installs for your user only, without administrator rights.",
+  "If “Windows protected your PC” appears, click <strong>More info</strong>, then <strong>Run anyway</strong>.",
+  "Open Coruja from the Start menu.",
+]
+macos = [
+  "Open the <code>.dmg</code> and drag <strong>Coruja</strong> to Applications.",
+  "Open the app once. macOS says it cannot verify the developer.",
+  "Go to <strong>System Settings › Privacy &amp; Security</strong>, find the message about Coruja and click <strong>Open Anyway</strong>.",
+  "On macOS 15 or newer, allow the app to find devices on your local network, or it cannot reach the camera.",
+]
+deb = ".deb (Ubuntu, Zorin OS, Mint, Debian)"
+tar = "<code>.tar.gz</code>: extract it and run <code>./app/coruja</code>, or <code>./install.sh</code> to add it to the menu."
+camera_title = "Connecting the camera"
+camera = "In the Tapo app, create a camera account under <strong>Camera settings › Advanced settings › Camera account</strong> and use it in Coruja. To move the camera, Coruja also needs the password of your Tapo account. Passwords are kept in your system keyring."
+
+[support]
+title = "Support the project"
+text = "Coruja is free and made in spare time. If it is useful to you, you can help with any amount."
+pix = "For bank accounts in Brazil. Scan the QR code in your bank app, or copy the code and paste it in “Pix copia e cola”. You choose the amount."
+qr_alt = "QR code to donate with Pix"
+code_label = "Pix code"
+copy_button = "Copy code"
+copied = "Copied"
+failed = "Could not copy. The code is selected: copy it yourself."
+
+[footer]
+independent = "Coruja is an independent project. It is not made, endorsed or supported by TP-Link. Tapo is a trademark of TP-Link."
+repository = "Source code"
+changelog = "Changelog"
+license = "MIT License"
+issues = "Report a problem"
+privacy = "This page has no cookies or trackers."

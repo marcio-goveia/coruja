@@ -1,0 +1,195 @@
+{% macro screenshot(name, alt, sizes, eager=False) %}
+{% set image = images[name] %}
+<img src="{{ root }}{{ name }}-{{ image.widths[0] }}.webp"
+     srcset="{% for width in image.widths %}{{ root }}{{ name }}-{{ width }}.webp {{ width }}w{{ ", " if not loop.last }}{% endfor %}"
+     sizes="{{ sizes }}" width="{{ image.width }}" height="{{ image.height }}" alt="{{ alt }}"
+     {%- if not eager %} loading="lazy"{% endif %}>
+{% endmacro %}
+{% macro download(key, label, note="") %}
+<a class="download" href="{{ downloads[key].url }}">
+  <span class="download-label">{{ label }}</span>
+  <span class="download-note">{{ note ~ " · " if note }}{{ downloads[key].size }}</span>
+</a>
+{% endmacro %}
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>{{ t.title }}</title>
+  <meta name="description" content="{{ t.description }}">
+  <meta name="theme-color" content="#101317">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ t.title }}">
+  <meta property="og:description" content="{{ t.description }}">
+  <meta property="og:url" content="{{ site_url }}{{ languages[language] }}">
+  <meta property="og:image" content="{{ site_url }}preview.jpg">
+  <link rel="canonical" href="{{ site_url }}{{ languages[language] }}">
+  {% for code, folder in languages.items() %}
+  <link rel="alternate" hreflang="{{ code }}" href="{{ site_url }}{{ folder }}">
+  {% endfor %}
+  <link rel="alternate" hreflang="x-default" href="{{ site_url }}">
+  <link rel="icon" href="{{ root }}icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ root }}style.css">
+  <script src="{{ root }}main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">{{ t.skip }}</a>
+<header class="bar wrap">
+  <a class="brand" href="{{ root }}{{ languages[language] or "./" }}"><img src="{{ root }}icon.svg" alt="" width="32" height="32">Coruja</a>
+  <nav class="links" aria-label="{{ t.nav.label }}">
+    <a href="#download">{{ t.nav.download }}</a>
+    <a href="#install">{{ t.nav.install }}</a>
+    <a href="#support">{{ t.nav.support }}</a>
+    <a href="{{ repository }}">GitHub</a>
+  </nav>
+  <nav class="languages" aria-label="{{ t.nav.language }}">
+    {% for code, folder in languages.items() %}
+    <a href="{{ root }}{{ folder or "./" }}" hreflang="{{ code }}" lang="{{ code }}" title="{{ t.language_names[code] }}"
+       {%- if code == language %} aria-current="page"{% endif %}>{{ code.split("-")[0] | upper }}</a>
+    {% endfor %}
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero wrap">
+    <img class="owl" src="{{ root }}icon.svg" alt="{{ t.hero.icon_alt }}" width="96" height="96">
+    <h1>Coruja</h1>
+    <p class="tagline">{{ t.hero.tagline }}</p>
+    <p class="lead">{{ t.hero.lead }}</p>
+    <p class="actions">
+      <a class="button" id="main-download" href="#download" data-windows="{{ downloads.windows_setup.url }}"
+         data-windows-label="{{ t.hero.download_windows }}">{{ t.hero.download }}</a>
+      <a class="button quiet" href="{{ repository }}">{{ t.hero.source }}</a>
+    </p>
+    <p class="fine">{{ t.hero.version }} {{ version }} · Windows · macOS · Linux · {{ t.hero.free }}</p>
+    <figure class="shot">
+      {{ screenshot("mosaic", t.mosaic.alt, "(min-width: 1200px) 1120px, 94vw", eager=True) }}
+    </figure>
+  </section>
+
+  <section class="wrap" aria-labelledby="features">
+    <h2 id="features">{{ t.features_title }}</h2>
+    <dl class="features">
+      {% for feature in t.features %}
+      <div>
+        <dt>{{ feature.name }}</dt>
+        <dd>{{ feature.text }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+  </section>
+
+  {% for name, part in [("main-window", t.focus), ("picture-in-picture", t.pip)] %}
+  <section class="wrap">
+    <div class="caption">
+      <h2>{{ part.title }}</h2>
+      <p>{{ part.text }}</p>
+    </div>
+    <figure class="shot">
+      {{ screenshot(name, part.alt, "(min-width: 1200px) 1120px, 94vw") }}
+    </figure>
+    {% if loop.last %}
+    <p class="fine note">{{ t.sample_note }}</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  <section class="wrap" aria-labelledby="download">
+    <h2 id="download">{{ t.download.title }}</h2>
+    <p>{{ t.download.text }} <a href="{{ release_url }}">{{ t.download.release }} {{ version }}</a>.</p>
+    <div class="systems">
+      <div class="system" data-system="windows">
+        <h3>Windows</h3>
+        <p class="fine">{{ t.download.windows_needs }}</p>
+        {{ download("windows_setup", t.download.installer, ".exe") }}
+        {{ download("windows_portable", t.download.portable, ".zip") }}
+      </div>
+      <div class="system" data-system="macos">
+        <h3>macOS</h3>
+        <p class="fine">{{ t.download.macos_needs }}</p>
+        {{ download("macos_arm", "Apple Silicon", "M1, M2… · .dmg") }}
+        {{ download("macos_intel", "Intel", ".dmg") }}
+      </div>
+      <div class="system" data-system="linux">
+        <h3>Linux</h3>
+        <p class="fine">{{ t.download.linux_needs }}</p>
+        {{ download("deb", ".deb", "Ubuntu, Zorin OS, Mint, Debian") }}
+        {{ download("appimage", "AppImage") }}
+        {{ download("flatpak", "Flatpak") }}
+        {{ download("tar", ".tar.gz") }}
+      </div>
+    </div>
+    <p class="fine">{{ t.download.checksums }} <a href="{{ downloads.checksums.url }}">SHA256SUMS</a></p>
+  </section>
+
+  <section class="wrap" aria-labelledby="install">
+    <h2 id="install">{{ t.install.title }}</h2>
+    <p class="notice"><strong>{{ t.install.unsigned_title }}</strong> {{ t.install.unsigned }}</p>
+    <div class="steps">
+      <div>
+        <h3>Windows</h3>
+        <ol>{% for step in t.install.windows %}<li>{{ step | safe }}</li>{% endfor %}</ol>
+      </div>
+      <div>
+        <h3>macOS</h3>
+        <ol>{% for step in t.install.macos %}<li>{{ step | safe }}</li>{% endfor %}</ol>
+      </div>
+      <div>
+        <h3>Linux</h3>
+        <p>{{ t.install.deb }}</p>
+        <pre><code>sudo apt install ./{{ downloads.deb.name }}</code></pre>
+        <p>AppImage</p>
+        <pre><code>chmod +x {{ downloads.appimage.name }}
+./{{ downloads.appimage.name }}</code></pre>
+        <p>Flatpak</p>
+        <pre><code>flatpak install --user ./{{ downloads.flatpak.name }}</code></pre>
+        <p>{{ t.install.tar | safe }}</p>
+      </div>
+    </div>
+    <h3>{{ t.install.camera_title }}</h3>
+    <p>{{ t.install.camera | safe }}</p>
+  </section>
+
+  <section class="wrap" aria-labelledby="support">
+    <h2 id="support">{{ t.support.title }}</h2>
+    <p>{{ t.support.text }}</p>
+    <div class="pix">
+      <img src="{{ root }}pix.svg" alt="{{ t.support.qr_alt }}" width="220" height="220">
+      <div>
+        <h3>Pix</h3>
+        <p>{{ t.support.pix }}</p>
+        <label for="pix-code">{{ t.support.code_label }}</label>
+        <textarea id="pix-code" readonly rows="4" spellcheck="false">{{ pix_code }}</textarea>
+        <button class="button" id="copy-pix" type="button" data-copied="{{ t.support.copied }}"
+                data-failed="{{ t.support.failed }}">{{ t.support.copy_button }}</button>
+        <span id="copy-status" role="status"></span>
+      </div>
+    </div>
+    {% if donation_links %}
+    <p class="actions">
+      {% for link in donation_links %}
+      <a class="button quiet" href="{{ link.url }}">{{ link.label }}</a>
+      {% endfor %}
+    </p>
+    {% endif %}
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>{{ t.footer.independent }}</p>
+    <p class="footer-links">
+      <a href="{{ repository }}">{{ t.footer.repository }}</a>
+      <a href="{{ repository }}/blob/main/CHANGELOG.md">{{ t.footer.changelog }}</a>
+      <a href="{{ repository }}/blob/main/LICENSE">{{ t.footer.license }}</a>
+      <a href="{{ repository }}/issues">{{ t.footer.issues }}</a>
+    </p>
+    <p class="fine">{{ t.footer.privacy }}</p>
+  </div>
+</footer>
+</body>
+</html>
