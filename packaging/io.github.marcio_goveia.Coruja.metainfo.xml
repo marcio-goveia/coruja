@@ -9,10 +9,11 @@
     <name>Marcio Goveia</name>
   </developer>
   <description>
-    <p>Coruja ("owl" in Portuguese) shows the video of a TP-Link Tapo C200 camera on your
-      desktop and lets you control it over the local network: no cloud account needed for
+    <p>Coruja ("owl" in Portuguese) shows the video of TP-Link Tapo C200 cameras on your
+      desktop and lets you control them over the local network: no cloud account needed for
       watching, and nothing leaves your network.</p>
     <ul>
+      <li>Several cameras, in a mosaic or one large with its controls</li>
       <li>Live video and audio, full screen and an always-on-top Picture-in-Picture window</li>
       <li>Pan/tilt control, saved positions and camera settings</li>
       <li>Snapshots and recordings</li>

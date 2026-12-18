@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import i18n
-from ..config import Config
+from ..config import CameraConfig, Config
 from ..i18n import tr
 from .widgets import make_button, make_combo
 
@@ -30,21 +30,27 @@ def _sensitivity_items() -> list[tuple[str, str]]:
 
 
 class AlertsTab(QWidget):
-    """Writes the audio/alert settings into `cfg` and announces each change."""
+    """Writes the audio/alert settings and announces each change.
+
+    Sound, alert sound and the interval apply to every camera (`app_cfg`); which alerts
+    run and their sensitivity belong to the camera shown (`cfg`).
+    """
 
     audio_toggled = Signal(bool)
     volume_changed = Signal(float)  # 0..1
     alert_settings_changed = Signal()
     test_requested = Signal()
 
-    def __init__(self, cfg: Config, parent: QWidget | None = None):
+    def __init__(self, app_cfg: Config, cfg: CameraConfig, parent: QWidget | None = None):
         super().__init__(parent)
         self.setObjectName("tabpage")
+        self.app_cfg = app_cfg
         self.cfg = cfg
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 4, 0, 0)
         layout.addWidget(self._build_audio())
         layout.addWidget(self._build_notifications())
+        layout.addWidget(self._build_shared_alerts())
         layout.addWidget(self._build_events())
         layout.addStretch()
         self._update_enabled_states()
@@ -54,14 +60,14 @@ class AlertsTab(QWidget):
         group = QGroupBox(tr("Audio"))
         layout = QVBoxLayout(group)
         self.audio = QCheckBox(tr("Play camera sound"))
-        self.audio.setChecked(self.cfg.audio_enabled)
+        self.audio.setChecked(self.app_cfg.audio_enabled)
         self.audio.toggled.connect(self._on_audio_toggled)
         layout.addWidget(self.audio)
         row = QHBoxLayout()
         row.addWidget(QLabel(tr("Volume")))
         self.volume = QSlider(Qt.Orientation.Horizontal)
         self.volume.setRange(0, 100)
-        self.volume.setValue(round(self.cfg.volume * 100))
+        self.volume.setValue(round(self.app_cfg.volume * 100))
         self.volume.valueChanged.connect(self._on_volume_changed)
         row.addWidget(self.volume, 1)
         layout.addLayout(row)
@@ -69,7 +75,7 @@ class AlertsTab(QWidget):
 
     def _build_notifications(self) -> QGroupBox:
         cfg = self.cfg
-        group = QGroupBox(tr("Notifications"))
+        group = QGroupBox(tr("Alerts from this camera"))
         layout = QVBoxLayout(group)
 
         self.notify_motion = QCheckBox(tr("Motion detected"))
@@ -99,8 +105,25 @@ class AlertsTab(QWidget):
         cry_form.addRow(self.cry_level)
         layout.addLayout(cry_form)
 
+        self.motion_status = QLabel("")
+        self.motion_status.setObjectName("hint")
+        self.motion_status.setWordWrap(True)
+        layout.addWidget(self.motion_status)
+
+        for checkbox in (self.notify_motion, self.notify_cry):
+            checkbox.toggled.connect(self._on_settings_changed)
+        for combo in (self.motion_source, self.motion_sensitivity, self.cry_sensitivity):
+            combo.currentIndexChanged.connect(self._on_settings_changed)
+        return group
+
+    def _build_shared_alerts(self) -> QGroupBox:
+        group = QGroupBox(tr("All cameras"))
+        layout = QVBoxLayout(group)
+        self.paused = QCheckBox(tr("Pause all alerts"))
+        self.paused.setChecked(self.app_cfg.alerts_paused)
+        layout.addWidget(self.paused)
         self.alert_sound = QCheckBox(tr("Play a sound on alerts"))
-        self.alert_sound.setChecked(cfg.alert_sound)
+        self.alert_sound.setChecked(self.app_cfg.alert_sound)
         layout.addWidget(self.alert_sound)
 
         cooldown_row = QHBoxLayout()
@@ -108,21 +131,13 @@ class AlertsTab(QWidget):
         self.cooldown = QSpinBox()
         self.cooldown.setRange(10, 3600)
         self.cooldown.setSuffix(" s")
-        self.cooldown.setValue(cfg.alert_cooldown_s)
+        self.cooldown.setValue(self.app_cfg.alert_cooldown_s)
         self.cooldown.setToolTip(tr("Minimum time between two alerts of the same type"))
         cooldown_row.addWidget(self.cooldown, 1)
         layout.addLayout(cooldown_row)
         layout.addWidget(make_button(tr("Test notification"), None, self.test_requested.emit))
-
-        self.motion_status = QLabel("")
-        self.motion_status.setObjectName("hint")
-        self.motion_status.setWordWrap(True)
-        layout.addWidget(self.motion_status)
-
-        for checkbox in (self.notify_motion, self.notify_cry, self.alert_sound):
-            checkbox.toggled.connect(self._on_settings_changed)
-        for combo in (self.motion_source, self.motion_sensitivity, self.cry_sensitivity):
-            combo.currentIndexChanged.connect(self._on_settings_changed)
+        self.paused.toggled.connect(self._on_settings_changed)
+        self.alert_sound.toggled.connect(self._on_settings_changed)
         self.cooldown.valueChanged.connect(self._on_settings_changed)
         return group
 
@@ -136,12 +151,12 @@ class AlertsTab(QWidget):
 
     # ---------- changes made by the user
     def _on_audio_toggled(self, enabled: bool) -> None:
-        self.cfg.audio_enabled = enabled
+        self.app_cfg.audio_enabled = enabled
         self.audio_toggled.emit(enabled)
 
     def _on_volume_changed(self, value: int) -> None:
-        self.cfg.volume = value / 100
-        self.volume_changed.emit(self.cfg.volume)
+        self.app_cfg.volume = value / 100
+        self.volume_changed.emit(self.app_cfg.volume)
 
     def _on_settings_changed(self, *_args: object) -> None:
         cfg = self.cfg
@@ -150,8 +165,9 @@ class AlertsTab(QWidget):
         cfg.motion_sensitivity = self.motion_sensitivity.currentData()
         cfg.notify_cry = self.notify_cry.isChecked()
         cfg.cry_sensitivity = self.cry_sensitivity.currentData()
-        cfg.alert_sound = self.alert_sound.isChecked()
-        cfg.alert_cooldown_s = self.cooldown.value()
+        self.app_cfg.alerts_paused = self.paused.isChecked()
+        self.app_cfg.alert_sound = self.alert_sound.isChecked()
+        self.app_cfg.alert_cooldown_s = self.cooldown.value()
         self._update_enabled_states()
         self.alert_settings_changed.emit()
 
@@ -168,11 +184,8 @@ class AlertsTab(QWidget):
     def set_audio_enabled(self, enabled: bool) -> None:
         self.audio.setChecked(enabled)
 
-    def set_motion_alerts(self, enabled: bool) -> None:
-        self.notify_motion.setChecked(enabled)
-
-    def set_cry_alerts(self, enabled: bool) -> None:
-        self.notify_cry.setChecked(enabled)
+    def set_alerts_paused(self, paused: bool) -> None:
+        self.paused.setChecked(paused)
 
     def show_cry_score(self, score: float) -> None:
         self.cry_level.setText(tr("Crying level: {percent}%", percent=f"{score * 100:.0f}"))
@@ -183,8 +196,14 @@ class AlertsTab(QWidget):
     def set_motion_status(self, text: str) -> None:
         self.motion_status.setText(text)
 
-    def add_event(self, title: str, image_path: str = "") -> None:
-        item = QListWidgetItem(f"{time.strftime('%H:%M:%S')}  {title}")
+    def set_events(self, events: list[tuple[float, str, str]]) -> None:
+        """The camera's history, newest first: (time, title, snapshot path)."""
+        self.events.clear()
+        for when, title, image_path in reversed(events[:MAX_EVENTS]):
+            self.add_event(title, image_path, when)
+
+    def add_event(self, title: str, image_path: str = "", when: float | None = None) -> None:
+        item = QListWidgetItem(f"{time.strftime('%H:%M:%S', time.localtime(when))}  {title}")
         if image_path:
             item.setToolTip(image_path)
         self.events.insertItem(0, item)

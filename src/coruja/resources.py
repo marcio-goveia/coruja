@@ -1,6 +1,7 @@
 """Bundled data files, per-user folders and the ffmpeg executable, on every platform."""
 
 import os
+import re
 import shutil
 import sys
 import time
@@ -55,9 +56,19 @@ def user_folder(location: _Location) -> Path:
     return Path(path) if path else Path.home()
 
 
-def new_media_path(location: _Location, suffix: str) -> Path:
-    """A timestamped file name in <user folder>/Coruja, creating the folder."""
+_UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
+
+
+def safe_folder_name(name: str) -> str:
+    """A camera name usable as a folder name on every system."""
+    return _UNSAFE_IN_NAMES.sub("_", name).strip(" ._") or "camera"
+
+
+def new_media_path(location: _Location, suffix: str, camera: str = "") -> Path:
+    """A timestamped file name in <user folder>/Coruja[/<camera>], creating the folder."""
     folder = user_folder(location) / "Coruja"
+    if camera:
+        folder /= safe_folder_name(camera)
     folder.mkdir(parents=True, exist_ok=True)
     return folder / time.strftime(f"coruja_%Y-%m-%d_%H-%M-%S{suffix}")
 

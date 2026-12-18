@@ -23,6 +23,7 @@ dependencies = [
     "numpy>=1.26",
     "requests>=2.31",
     "keyring>=24",
+    "psutil>=6",
 ]
 
 [project.urls]
@@ -40,6 +41,7 @@ dev = [
     "mypy>=1.13",
     "types-requests",
     "imageio-ffmpeg>=0.5",  # ffmpeg with an H.264 encoder on every OS, for test media
+    "types-psutil>=7.2.2.20261217",
 ]
 build = ["pyinstaller>=6.10"]
 

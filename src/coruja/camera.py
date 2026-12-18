@@ -12,7 +12,7 @@ from typing import Any
 
 from PySide6.QtCore import QObject, Signal
 
-from .config import Config
+from .config import CameraConfig
 from .i18n import AUTH_REFUSED, tr
 
 log = logging.getLogger(__name__)
@@ -39,13 +39,13 @@ class CameraController(QObject):
         super().__init__(parent)
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="tapo")
         self._tapo: Tapo | None = None
-        self._cfg: Config | None = None
+        self._cfg: CameraConfig | None = None
         self._move_pending = False
         self._tapo_factory = tapo_factory
         self._closed = False
 
     # ---------- infrastructure
-    def configure(self, cfg: Config) -> None:
+    def configure(self, cfg: CameraConfig) -> None:
         self._cfg = cfg
         self._tapo = None
 

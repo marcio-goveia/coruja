@@ -87,6 +87,21 @@ def _restore(painter: QPainter) -> None:
     )
 
 
+def _grid(painter: QPainter) -> None:
+    for x, y in ((4, 4), (13, 4), (4, 13), (13, 13)):
+        path = QPainterPath()
+        path.addRoundedRect(QRectF(x, y, 7, 7), 1.5, 1.5)
+        _stroke(painter, path)
+
+
+def _add(painter: QPainter) -> None:
+    _stroke(painter, _lines(((12, 5), (12, 19)), ((5, 12), (19, 12))))
+
+
+def _chevron_down(painter: QPainter) -> None:
+    _stroke(painter, _lines(((7, 10), (12, 15), (17, 10))))
+
+
 def _arrow(points: tuple[tuple[float, float], ...]) -> Draw:
     return lambda painter: _fill(painter, _polygon(*points))
 
@@ -96,6 +111,9 @@ ICONS: dict[str, Draw] = {
     "sound-off": _sound_off,
     "close": _close,
     "restore": _restore,
+    "grid": _grid,
+    "add": _add,
+    "chevron-down": _chevron_down,
     "left": _arrow(((16.5, 4.5), (16.5, 19.5), (6.5, 12))),
     "right": _arrow(((7.5, 4.5), (7.5, 19.5), (17.5, 12))),
     "up": _arrow(((4.5, 16.5), (19.5, 16.5), (12, 6.5))),

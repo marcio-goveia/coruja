@@ -20,8 +20,7 @@ class TrayIcon(QSystemTrayIcon):
     record_requested = Signal()
     quit_requested = Signal()
     audio_toggled = Signal(bool)
-    motion_alerts_toggled = Signal(bool)
-    cry_alerts_toggled = Signal(bool)
+    alerts_paused_toggled = Signal(bool)
 
     def __init__(self, icon: QIcon, parent: QObject | None = None):
         super().__init__(icon, parent)
@@ -32,8 +31,7 @@ class TrayIcon(QSystemTrayIcon):
         self._action(menu, tr("Picture-in-Picture"), self.pip_requested.emit)
         menu.addSeparator()
         self.audio_action = self._checkable(menu, tr("Sound"), self.audio_toggled.emit)
-        self.motion_action = self._checkable(menu, tr("Motion alerts"), self.motion_alerts_toggled.emit)
-        self.cry_action = self._checkable(menu, tr("Crying alerts"), self.cry_alerts_toggled.emit)
+        self.paused_action = self._checkable(menu, tr("Pause all alerts"), self.alerts_paused_toggled.emit)
         menu.addSeparator()
         self._action(menu, tr("Take photo"), self.snapshot_requested.emit)
         self.record_action = self._action(menu, tr("Start recording"), self.record_requested.emit)
@@ -79,8 +77,5 @@ class TrayIcon(QSystemTrayIcon):
     def set_audio(self, enabled: bool) -> None:
         self._sync(self.audio_action, enabled)
 
-    def set_motion_alerts(self, enabled: bool) -> None:
-        self._sync(self.motion_action, enabled)
-
-    def set_cry_alerts(self, enabled: bool) -> None:
-        self._sync(self.cry_action, enabled)
+    def set_alerts_paused(self, paused: bool) -> None:
+        self._sync(self.paused_action, paused)

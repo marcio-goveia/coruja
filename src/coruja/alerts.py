@@ -9,7 +9,7 @@ from typing import Literal
 import numpy as np
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from .config import Config
+from .config import CameraConfig, Config
 from .cry import CryDetector
 from .i18n import tr
 from .motion import LocalMotionDetector
@@ -32,7 +32,7 @@ def alert_texts(kind: AlertKind) -> tuple[str, str]:
 
 
 class AlertManager(QObject):
-    """Starts the detectors the settings ask for and turns detections into notifications."""
+    """Starts one camera's detectors as its settings ask and turns detections into notifications."""
 
     alert_raised = Signal(str, str)  # (title, snapshot path or "")
     cry_score = Signal(float)  # latest crying score while the detector runs
@@ -42,14 +42,18 @@ class AlertManager(QObject):
 
     def __init__(
         self,
-        cfg: Config,
+        app_cfg: Config,
+        cfg: CameraConfig,
         notifier: Notifier,
         frame_source: Callable[[], np.ndarray | None],
         parent: QObject | None = None,
         clock: Callable[[], float] = time.monotonic,
+        camera_name: Callable[[], str] = lambda: "",
     ):
         super().__init__(parent)
+        self.app_cfg = app_cfg
         self.cfg = cfg
+        self._camera_name = camera_name
         self.notifier = notifier
         self._frame_source = frame_source
         self._clock = clock
@@ -136,12 +140,18 @@ class AlertManager(QObject):
         """Notify unless an alert of the same kind was raised within the cooldown."""
         now = self._clock()
         if kind != "test":
-            if now - self._last_alert_at[kind] < self.cfg.alert_cooldown_s:
+            if self.app_cfg.alerts_paused:
+                return False
+            if now - self._last_alert_at[kind] < self.app_cfg.alert_cooldown_s:
                 return False
             self._last_alert_at[kind] = now
         title, body = alert_texts(kind)
+        name = self._camera_name()
+        heading = tr("{camera}: {alert}", camera=name, alert=title) if name else title
         image = save_event_snapshot(self._frame_source(), kind)
-        self.notifier.notify(title, body, image, urgent=(kind == "cry"), play_sound=self.cfg.alert_sound)
+        self.notifier.notify(
+            heading, body, image, urgent=(kind == "cry"), play_sound=self.app_cfg.alert_sound
+        )
         if kind != "test":
             log.info("Alert: %s", kind)
             self.alert_raised.emit(title, image or "")

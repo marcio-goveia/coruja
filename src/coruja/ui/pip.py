@@ -16,7 +16,7 @@ from PySide6.QtGui import (
     QResizeEvent,
     QWheelEvent,
 )
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QToolButton, QWidget
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QMenu, QPushButton, QToolButton, QWidget
 
 from ..i18n import tr
 from .icons import icon
@@ -30,6 +30,7 @@ MIN_WIDTH = 200
 MAX_WIDTH = 1600
 BUTTON_SIZE = 30  # every overlay button: same fixed size, so icons stay centered
 ICON_SIZE = 16
+ALERT_SHOWN_MS = 120_000
 
 
 def _uses_native_wayland() -> bool:
@@ -104,6 +105,7 @@ class PipWindow(QWidget):
     closed = Signal()
     move_requested = Signal(int, int)  # dx, dy in -1/0/1
     audio_toggle_requested = Signal()
+    camera_selected = Signal(str)  # camera id
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(
@@ -116,6 +118,10 @@ class PipWindow(QWidget):
             QToolButton { background: rgba(10,12,16,170); border: none; padding: 0;
                           border-radius: 15px; }
             QToolButton:hover { background: rgba(59,111,216,220); }
+            QPushButton#pipcamera { background: rgba(59,111,216,215); color: white; border: none;
+                                    border-radius: 15px; padding: 0 10px 0 12px; font-weight: 600; }
+            QPushButton#pipalert { background: #f0883e; color: #1a1208; border: none;
+                                   border-radius: 14px; padding: 0 12px; font-weight: 600; }
         """)
 
         self.view = PipView(self)
@@ -129,6 +135,16 @@ class PipWindow(QWidget):
             "sound-on", tr("Sound on/off (Ctrl+M)"), self.audio_toggle_requested.emit
         )
         top_layout.addWidget(self.audio_button)
+        self.camera_button = QPushButton(self.top_bar)
+        self.camera_button.setObjectName("pipcamera")
+        self.camera_button.setFixedHeight(BUTTON_SIZE)
+        self.camera_button.setIcon(icon("chevron-down"))
+        self.camera_button.setLayoutDirection(Qt.LayoutDirection.RightToLeft)  # chevron after the name
+        self.camera_button.setToolTip(tr("Switch camera"))
+        self.camera_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.camera_button.clicked.connect(self._show_camera_menu)
+        self.camera_button.hide()
+        top_layout.addWidget(self.camera_button)
         top_layout.addStretch()
         top_layout.addWidget(
             self._tool_button(
@@ -154,6 +170,17 @@ class PipWindow(QWidget):
             self.arrows[key] = button
 
         self.grip = ResizeGrip(self)
+
+        # Alert on another camera: stays visible with the overlay hidden; click to switch.
+        self.alert_button = QPushButton(self)
+        self.alert_button.setObjectName("pipalert")
+        self.alert_button.setFixedHeight(28)
+        self.alert_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.alert_button.clicked.connect(self._on_alert_clicked)
+        self.alert_button.hide()
+        self._alert_camera: str | None = None
+        self._alert_timer = _single_shot_timer(self, ALERT_SHOWN_MS, self.clear_alert)
+        self._cameras: list[tuple[str, str]] = []  # (id, name)
         self._overlay_widgets = [self.top_bar, self.grip, *self.arrows.values()]
         self._overlay_visible = True
         self._hide_overlay()
@@ -173,6 +200,8 @@ class PipWindow(QWidget):
             self.grip,
             *self.arrows.values(),
             *self.top_bar.findChildren(QToolButton),
+            self.camera_button,
+            self.alert_button,
         )
         for widget in watched:
             widget.setMouseTracking(True)
@@ -192,6 +221,45 @@ class PipWindow(QWidget):
 
     def set_audio_state(self, enabled: bool) -> None:
         self.audio_button.setIcon(icon("sound-on" if enabled else "sound-off"))
+
+    def set_cameras(self, cameras: list[tuple[str, str]], current_id: str | None) -> None:
+        """The cameras to switch between, as (id, name), and the one shown."""
+        self._cameras = cameras
+        name = next((n for cid, n in cameras if cid == current_id), "")
+        self.camera_button.setText(name)
+        self.camera_button.setVisible(len(cameras) > 1)
+        if current_id == self._alert_camera:
+            self.clear_alert()
+
+    def _show_camera_menu(self) -> None:
+        menu = QMenu(self)
+        for camera_id, name in self._cameras:
+            action = menu.addAction(name)
+            action.triggered.connect(lambda _checked=False, cid=camera_id: self.camera_selected.emit(cid))
+        menu.exec(self.camera_button.mapToGlobal(self.camera_button.rect().bottomLeft()))
+
+    def show_alert(self, camera_id: str, text: str) -> None:
+        """An alert on a camera that is not shown."""
+        self._alert_camera = camera_id
+        self.alert_button.setText(tr("{alert} · show", alert=text))
+        self.alert_button.adjustSize()
+        self.alert_button.show()
+        self.alert_button.raise_()
+        self._place_alert()
+        self._alert_timer.start()
+
+    def clear_alert(self) -> None:
+        self._alert_camera = None
+        self.alert_button.hide()
+
+    def _on_alert_clicked(self) -> None:
+        if self._alert_camera:
+            self.camera_selected.emit(self._alert_camera)
+        self.clear_alert()
+
+    def _place_alert(self) -> None:
+        button = self.alert_button
+        button.move(self.width() - button.width() - 28, self.height() - button.height() - 10)
 
     def set_image(self, image: QImage) -> None:
         if self.isVisible():
@@ -291,6 +359,7 @@ class PipWindow(QWidget):
         self.arrows["up"].setGeometry((width - size) // 2, 42, size, size)
         self.arrows["down"].setGeometry((width - size) // 2, height - size - 6, size, size)
         self.grip.move(width - self.grip.width(), height - self.grip.height())
+        self._place_alert()
 
     def wheelEvent(self, event: QWheelEvent) -> None:
         # Mouse wheel resizes, keeping 16:9 and the window center.

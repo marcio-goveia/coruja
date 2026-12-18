@@ -2,7 +2,7 @@
 
 *[Leia em português](#português)*
 
-Desktop app (PySide6) to view and control a TP-Link Tapo C200 camera over the local network,
+Desktop app (PySide6) to view and control TP-Link Tapo C200 cameras over the local network,
 for **Linux, Windows and macOS**. The interface is available in English, Spanish and
 Brazilian Portuguese.
 
@@ -16,6 +16,8 @@ Brazilian Portuguese.
 
 ## Features
 
+- **Several cameras**: a mosaic of all of them, or one large with its controls (Ctrl+1…9,
+  Ctrl+0 or Esc for the mosaic); "Search the network" finds cameras when adding one
 - Live video over RTSP (HD/SD) with automatic reconnection and full screen
 - Pan/tilt: direction pad, arrow keys/WASD, click on the video to aim, adjustable step
 - Saved positions (presets): go to, save, delete
@@ -26,8 +28,10 @@ Brazilian Portuguese.
   - **Motion**: video analysis on this computer (default) or the camera's own ONVIF events
   - **Baby crying**: on-device AI (YAMNet) on the camera audio; nothing is sent to the cloud
   - sensitivity, alert sound, minimum interval between alerts and event history
-- Snapshots (`Pictures/Coruja`) and recordings without re-encoding (`Videos/Coruja`, `Movies/Coruja`
-  on macOS) in your user folders, whatever their name in your language
+  - each notification names the camera; "Pause all alerts" silences every camera at once
+  - cameras that are not on screen keep watching for alerts, in low quality to save resources
+- Snapshots (`Pictures/Coruja/<camera>`) and recordings without re-encoding (`Videos/Coruja/<camera>`,
+  `Movies/…` on macOS) in your user folders, whatever their name in your language
 - Motor calibration and camera reboot
 - Interface language: English, Español, Português (Brasil) or the system default (⚙ Settings)
 - System tray icon with quick actions (show/hide, PiP, sound, alerts, photo, recording, quit);
@@ -113,12 +117,14 @@ Code layout (`src/coruja/`):
 |---|---|
 | `app.py` | entry point: command line, logging, Qt setup |
 | `stream.py` | the single ffmpeg connection: video frames (stdout), audio and recording feed (loopback TCP) |
+| `session.py` | one camera's stream, control and alerts; which cameras stream, in which quality; CPU load warning |
 | `camera.py` | pan/tilt and settings through the local Tapo API (pytapo), on a worker thread |
+| `discovery.py` | finding cameras on the local network (WS-Discovery and a port check) |
 | `alerts.py` | turns detections into notifications (cooldown, snapshots) |
 | `motion.py`, `cry.py`, `onvif.py` | motion on the video, crying in the audio, camera motion events |
 | `audio.py`, `notifications.py`, `imaging.py` | playback, notifications (notify-send or Qt), image helpers |
 | `config.py`, `i18n.py`, `resources.py` | settings and keyring, translations, data files and per-system folders |
-| `ui/` | main window, tabs, settings dialog, PiP window, tray icon, theme |
+| `ui/` | main window, camera list and mosaic, tabs, camera and settings dialogs, PiP window, tray icon, theme |
 
 ## Releasing
 
@@ -189,7 +195,7 @@ YAMNet, distributed under the Apache 2.0 License.
 
 ## Português
 
-App desktop (PySide6) para monitorar e controlar a câmera TP-Link Tapo C200 pela rede local,
+App desktop (PySide6) para monitorar e controlar câmeras TP-Link Tapo C200 pela rede local,
 para **Linux, Windows e macOS**. A interface está disponível em inglês, espanhol e português
 do Brasil (⚙ Configurar › Idioma).
 
@@ -197,11 +203,14 @@ do Brasil (⚙ Configurar › Idioma).
 > antiga são importadas automaticamente na primeira execução. O Coruja é um projeto
 > independente, sem ligação com a TP-Link.
 
-**Recursos:** vídeo ao vivo (HD/SD) com tela cheia; movimento da câmera pelo direcional,
+**Recursos:** **várias câmeras**, em mosaico ou uma grande com os controles (Ctrl+1…9;
+Ctrl+0 ou Esc voltam ao mosaico), com "Buscar na rede" para encontrar as câmeras; vídeo ao
+vivo (HD/SD) com tela cheia; movimento da câmera pelo direcional,
 teclado ou clicando no vídeo; posições salvas; privacidade, LED, detecção de movimento,
 rastreamento automático e visão noturna; janela PiP sempre no topo; áudio ao vivo; fotos e
 gravação; notificações de **movimento** e de **bebê chorando** (IA local, nada vai para a
-nuvem), cada uma pode ser ligada ou desligada; ícone na bandeja do sistema com ações rápidas,
+nuvem), ligadas ou desligadas por câmera, com o nome da câmera na notificação e "Pausar todos
+os alertas"; câmeras fora da tela continuam vigiando, em qualidade baixa para poupar recursos; ícone na bandeja do sistema com ações rápidas,
 que pode continuar rodando ao fechar a janela (as duas opções podem ser desligadas em
 ⚙ Configurar).
 

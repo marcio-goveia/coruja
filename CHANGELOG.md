@@ -6,6 +6,37 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Several cameras.** Add as many cameras as you like (Add camera, on the left). With two or
+  more, the window opens on a **mosaic** of all of them; click a camera, or press Ctrl+1…9,
+  to see it large with its controls; Esc or Ctrl+0 goes back to the mosaic. The camera list
+  shows each camera's state and its latest alert.
+- **Search the network** when adding a camera: finds cameras by ONVIF discovery and by
+  looking for devices with the camera ports open on the local network.
+- **Test connection** in the camera dialog, and the Tapo account password can be reused from
+  another camera.
+- Picture-in-Picture: a menu to switch cameras, and a notice when another camera raises an
+  alert (click it to switch).
+- A warning when the computer cannot keep up with the number of cameras (high CPU use).
+
+### Changed
+
+- Notifications start with the camera name, e.g. "Nursery: Baby crying".
+- Motion and crying alerts are set per camera; "Pause all alerts" (in the Audio and alerts
+  tab and in the tray menu) silences every camera at once.
+- To save resources, cameras not on screen keep streaming (in low quality) only when their
+  alerts need the video; the mosaic uses the low-quality stream.
+- Photos and videos are saved in a folder per camera, e.g. `Pictures/Coruja/Nursery`.
+- ⚙ Settings now holds the app settings (language, tray, password storage); each camera's
+  settings are in its own dialog (right click the camera › Edit camera…).
+- Settings from 2.0 are converted on the first start, and the camera's passwords move to
+  per-camera keyring entries.
+
+### Fixed
+
+- Crying detection kept several CPU cores busy for nothing; it now uses about a tenth of the CPU.
+
 ## [2.0.1] - 2026-12-17
 
 ### Fixed

@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from coruja.alerts import AlertManager
-from coruja.config import Config
+from coruja.config import CameraConfig, Config
 
 
 class Clock:
@@ -15,10 +15,11 @@ class Clock:
 
 @pytest.fixture
 def setup(qtbot, notifier):
-    cfg = Config(host="h", rtsp_user="u", alert_cooldown_s=60, notify_cry=False)
+    app_cfg = Config(alert_cooldown_s=60)
+    cfg = CameraConfig(host="h", rtsp_user="u", notify_cry=False)
     clock = Clock()
     frame = np.zeros((90, 160, 3), np.uint8)
-    manager = AlertManager(cfg, notifier, lambda: frame, clock=clock)
+    manager = AlertManager(app_cfg, cfg, notifier, lambda: frame, clock=clock)
     yield cfg, manager, clock
     manager.shutdown()
 
@@ -50,8 +51,8 @@ def test_test_notification_ignores_the_cooldown_and_history(setup, notifier):
 
 
 def test_sound_follows_the_setting(setup, notifier):
-    cfg, manager, _clock = setup
-    cfg.alert_sound = False
+    _cfg, manager, _clock = setup
+    manager.app_cfg.alert_sound = False
     manager.raise_alert("test")
     assert notifier.sent[-1]["sound"] is False
 
@@ -83,3 +84,18 @@ def test_cry_detector_waits_for_the_stream(setup, monkeypatch):
     cfg.notify_cry = True
     manager.apply(stream_active=False)
     assert started == []
+
+
+def test_paused_alerts_are_not_raised(setup, notifier):
+    _cfg, manager, _clock = setup
+    manager.app_cfg.alerts_paused = True
+    assert not manager.raise_alert("motion")
+    assert manager.raise_alert("test")  # the test button still works
+    assert len(notifier.sent) == 1
+
+
+def test_notification_names_the_camera(qtbot, notifier):
+    manager = AlertManager(Config(), CameraConfig(), notifier, lambda: None, camera_name=lambda: "Nursery")
+    manager.raise_alert("cry")
+    assert notifier.sent[0]["title"] == "Nursery: Baby crying"
+    manager.shutdown()
