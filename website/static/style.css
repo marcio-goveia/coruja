@@ -102,14 +102,13 @@ code { font: 0.875em/1.5 ui-monospace, "Cascadia Code", Menlo, Consolas, "Libera
 li code, p code { background: var(--raised); border-radius: 4px; padding: 0.1em 0.35em; overflow-wrap: anywhere; }
 pre { margin: 0 0 1rem; padding: 0.7rem 0.9rem; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.pix { display: flex; gap: 2rem; align-items: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; margin-top: 1.75rem; }
+.pix { display: flex; gap: 2rem; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; margin-top: 1.75rem; }
 .pix img { flex: none; border-radius: 8px; background: #fff; }
 .pix > div { flex: 1; min-width: 0; }
-.pix label { display: block; color: var(--muted); font-size: 0.9375rem; margin-bottom: 0.35rem; }
 textarea {
   width: 100%;
   resize: vertical;
-  margin-bottom: 0.75rem;
+  margin-top: 1rem;
   padding: 0.7rem 0.9rem;
   background: var(--raised);
   color: var(--text);

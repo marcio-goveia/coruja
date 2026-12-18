@@ -163,11 +163,11 @@
         <h3 class="pix-name"><img src="{{ root }}icons/pix.svg" alt="" width="28" height="28">Pix</h3>
         <p>{{ t.support.pix }}</p>
         <p><strong>{{ t.support.suggestion }}</strong></p>
-        <label for="pix-code">{{ t.support.code_label }}</label>
-        <textarea id="pix-code" readonly rows="4" spellcheck="false">{{ pix_code }}</textarea>
         <button class="button" id="copy-pix" type="button" data-copied="{{ t.support.copied }}"
                 data-failed="{{ t.support.failed }}">{{ t.support.copy_button }}</button>
         <span id="copy-status" role="status"></span>
+        {# Shown only if the browser refuses to copy. #}
+        <textarea id="pix-code" aria-label="{{ t.support.code_label }}" readonly rows="4" spellcheck="false" hidden>{{ pix_code }}</textarea>
       </div>
     </div>
     {% if donation_links %}

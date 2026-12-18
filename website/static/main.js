@@ -29,6 +29,7 @@ copyButton.addEventListener("click", async () => {
     await navigator.clipboard.writeText(code.value);
     status.textContent = copyButton.dataset.copied;
   } catch {
+    code.hidden = false;
     code.focus();
     code.select(); // clipboard blocked: leave the code ready for a manual copy
     status.textContent = copyButton.dataset.failed;
