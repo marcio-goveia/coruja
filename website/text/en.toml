@@ -99,6 +99,10 @@ copy_button = "Copy code"
 copied = "Copied"
 failed = "Could not copy. The code is selected: copy it yourself."
 
+[support.notes]
+paypal = "From any country where PayPal works. The amount is in Brazilian reais (BRL)."
+github = "One-time or monthly. You need a GitHub account."
+
 [footer]
 independent = "Coruja is an independent project. It is not made, endorsed or supported by TP-Link. Tapo is a trademark of TP-Link."
 repository = "Source code"

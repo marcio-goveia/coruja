@@ -171,11 +171,14 @@
       </div>
     </div>
     {% if donation_links %}
-    <p class="actions">
+    <ul class="ways">
       {% for link in donation_links %}
-      <a class="button quiet" href="{{ link.url }}">{{ link.label }}</a>
+      <li>
+        <a class="button quiet" href="{{ link.url }}">{{ link.label }}</a>
+        <span class="fine">{{ t.support.notes[link.id] }}</span>
+      </li>
       {% endfor %}
-    </p>
+    </ul>
     {% endif %}
   </section>
 </main>

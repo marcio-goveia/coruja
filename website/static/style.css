@@ -120,6 +120,10 @@ textarea {
 }
 #copy-status { margin-left: 0.75rem; color: #46c37b; }
 
+.ways { list-style: none; padding: 0; margin: 1.25rem 0 0; display: grid; gap: 0.75rem; }
+.ways li { display: flex; align-items: center; gap: 1rem; }
+.ways .button { flex: none; width: 12rem; text-align: center; }
+
 footer { border-top: 1px solid var(--line); background: var(--panel); padding-block: 2.5rem; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
 
@@ -134,6 +138,10 @@ footer { border-top: 1px solid var(--line); background: var(--panel); padding-bl
   .pix img { align-self: center; }
   .pix .button { width: 100%; }
   textarea { height: 9.5rem; }
+  .ways { gap: 1.25rem; }
+  .ways li { flex-direction: column; align-items: stretch; gap: 0.35rem; }
+  .ways .button { width: 100%; }
+  .ways .fine { text-align: center; }
   #copy-status { display: block; margin: 0.5rem 0 0; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) {

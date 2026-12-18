@@ -1,3 +1,5 @@
 # The "Sponsor" button of the repository.
-custom: ["https://marcio-goveia.github.io/coruja/#support"]
-# github: marcio-goveia
+github: marcio-goveia
+custom:
+  - "https://marcio-goveia.github.io/coruja/#support"
+  - "https://www.paypal.com/donate/?business=4ACXF79CZER4W&no_recurring=0&currency_code=BRL"
