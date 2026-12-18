@@ -92,6 +92,7 @@ camera = "In the Tapo app, create a camera account under <strong>Camera settings
 title = "Support the project"
 text = "Coruja is free and made in spare time. If it is useful to you, you can help with any amount."
 pix = "For bank accounts in Brazil. Scan the QR code in your bank app, or copy the code and paste it in “Pix copia e cola”. You choose the amount."
+suggestion = "Suggested amount: R$ 20.00"
 qr_alt = "QR code to donate with Pix"
 code_label = "Pix code"
 copy_button = "Copy code"

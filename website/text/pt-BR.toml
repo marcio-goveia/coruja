@@ -92,6 +92,7 @@ camera = "No app Tapo, crie uma conta da câmera em <strong>Configurações › 
 title = "Apoie o projeto"
 text = "O Coruja é gratuito e feito nas horas vagas. Se ele é útil para você, ajude com qualquer valor."
 pix = "Leia o QR code no app do seu banco, ou copie o código e cole em “Pix copia e cola”. Você escolhe o valor."
+suggestion = "Valor sugerido: R$ 20,00"
 qr_alt = "QR code para doar com Pix"
 code_label = "Código Pix"
 copy_button = "Copiar código"

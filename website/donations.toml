@@ -1,9 +1,9 @@
 # Ways to support the project, shown in the "Support" section of the page.
 
 [pix]
-key = "83e989e4-5366-4af1-ad29-90a731c9bb81"
-name = "MARCIO SILVA GOVEIA DE SO"  # up to 25 characters, no accents
-city = "PRESIDENTE DUTR"  # up to 15 characters, no accents
+# Made in the bank app with the random key and no amount (bank apps lock an amount that is
+# part of the code, so the suggested one is only text on the page).
+code = "00020126650014br.gov.bcb.pix013683e989e4-5366-4af1-ad29-90a731c9bb810203Pix5204000053039865802BR5925MARCIO_SILVA_GOVEIA_DE_SO6015PRESIDENTE_DUTR62130509CorujaApp6304FBF4"
 
 # Other ways are buttons with a link. To add one, uncomment it and fill in the address
 # (and add it to .github/FUNDING.yml):

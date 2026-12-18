@@ -1,15 +1,13 @@
-"""Pix "copy and paste" codes (static BR Code, the format defined by Banco Central do Brasil).
+"""Checks Pix "copy and paste" codes (static BR Code, defined by Banco Central do Brasil).
 
-A BR Code is a list of ID + length + value fields that ends with a CRC. Everything is
-computed here: the key is never sent to a service.
+A BR Code is a list of ID + length + value fields that ends with a CRC. The code itself is
+made in the bank app; these checks run before it is published.
 """
 
 import re
 
 PIX_DOMAIN = "br.gov.bcb.pix"
-MAX_NAME = 25
-MAX_CITY = 15
-_ALLOWED = re.compile(r"[A-Za-z0-9 .\-]+")
+_RANDOM_KEY = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 
 def crc16(data: str) -> str:
@@ -21,36 +19,6 @@ def crc16(data: str) -> str:
             crc = (crc << 1) ^ 0x1021 if crc & 0x8000 else crc << 1
             crc &= 0xFFFF
     return f"{crc:04X}"
-
-
-def field(field_id: str, value: str) -> str:
-    if not 1 <= len(value) <= 99:
-        raise ValueError(f"field {field_id} must have 1 to 99 characters, not {len(value)}")
-    return f"{field_id}{len(value):02}{value}"
-
-
-def _check(label: str, value: str, limit: int) -> str:
-    if not 1 <= len(value) <= limit:
-        raise ValueError(f"{label} must have 1 to {limit} characters: {value!r}")
-    if not _ALLOWED.fullmatch(value) or value != value.strip():
-        raise ValueError(f"{label} must be plain text without accents: {value!r}")
-    return value
-
-
-def br_code(key: str, name: str, city: str) -> str:
-    """A reusable code with no amount: the person who pays chooses it."""
-    body = (
-        field("00", "01")  # payload format
-        + field("26", field("00", PIX_DOMAIN) + field("01", key))
-        + field("52", "0000")  # merchant category: not informed
-        + field("53", "986")  # Brazilian real
-        + field("58", "BR")
-        + field("59", _check("name", name, MAX_NAME))
-        + field("60", _check("city", city, MAX_CITY))
-        + field("62", field("05", "***"))  # no transaction id
-        + "6304"  # ID and length of the CRC, which covers them too
-    )
-    return body + crc16(body)
 
 
 def parse(code: str) -> dict[str, str]:
@@ -75,6 +43,18 @@ def _parse_fields(data: str) -> dict[str, str]:
     return fields
 
 
-def parse_account(code: str) -> dict[str, str]:
-    """The Pix account fields (domain and key) inside a BR Code."""
-    return _parse_fields(parse(code)["26"])
+def check_donation_code(code: str) -> str:
+    """Returns the code if it can be published: a random key and no fixed amount.
+
+    The other kinds of key are personal data (CPF, phone, email). The messages do not repeat
+    the key, because build logs are public.
+    """
+    fields = parse(code)
+    account = _parse_fields(fields.get("26", ""))
+    if account.get("00") != PIX_DOMAIN:
+        raise ValueError("not a Pix code")
+    if not _RANDOM_KEY.fullmatch(account.get("01", "")):
+        raise ValueError("the Pix key must be a random key, not a CPF, phone or email")
+    if "54" in fields:
+        raise ValueError("the code has a fixed amount; bank apps do not let people change it")
+    return code

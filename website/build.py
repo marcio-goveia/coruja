@@ -9,7 +9,6 @@ time, so visitors make no request to other servers. The page is rebuilt after ea
 (see .github/workflows/pages.yml).
 """
 
-import argparse
 import json
 import os
 import shutil
@@ -87,13 +86,9 @@ def build_images() -> dict[str, dict[str, Any]]:
     return images
 
 
-def build(preview: bool) -> None:
+def build() -> None:
     donations = tomllib.loads((HERE / "donations.toml").read_text(encoding="utf-8"))
-    account = donations["pix"]
-    if preview:
-        account["name"] = account["name"] or "NOME PENDENTE"
-        account["city"] = account["city"] or "CIDADE"
-    pix_code = pix.br_code(account["key"], account["name"], account["city"])
+    pix_code = pix.check_donation_code(donations["pix"]["code"])
     release = latest_release()
     downloads = find_downloads(release)
 
@@ -137,6 +132,4 @@ def build(preview: bool) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Build the landing page.")
-    parser.add_argument("--preview", action="store_true", help="accept missing Pix name and city")
-    build(parser.parse_args().preview)
+    build()

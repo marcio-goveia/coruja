@@ -19,19 +19,21 @@ OFFICIAL = (
 )
 
 
-def test_matches_the_official_example():
-    assert pix.br_code("123e4567-e12b-12d1-a456-426655440000", "Fulano de Tal", "BRASILIA") == OFFICIAL
+RANDOM_KEY = "123e4567-e12b-12d1-a456-426655440000"
+
+
+def with_crc(body: str) -> str:
+    return body + pix.crc16(body)
+
+
+def test_accepts_the_official_example():
+    assert pix.check_donation_code(OFFICIAL) == OFFICIAL
+    fields = pix.parse(OFFICIAL)
+    assert (fields["59"], fields["60"], fields["53"]) == ("Fulano de Tal", "BRASILIA", "986")
 
 
 def test_crc_check_value():
     assert pix.crc16("123456789") == "29B1"  # the standard check value of this CRC
-
-
-def test_parse_finds_the_fields_and_no_amount():
-    fields = pix.parse(OFFICIAL)
-    assert (fields["59"], fields["60"], fields["53"]) == ("Fulano de Tal", "BRASILIA", "986")
-    assert "54" not in fields  # no fixed amount
-    assert pix.parse_account(OFFICIAL)["01"] == "123e4567-e12b-12d1-a456-426655440000"
 
 
 def test_a_changed_code_is_refused():
@@ -39,10 +41,22 @@ def test_a_changed_code_is_refused():
         pix.parse(OFFICIAL.replace("Fulano", "Sicrano"))
 
 
-@pytest.mark.parametrize(
-    ("name", "city"),
-    [("", "CITY"), ("A" * 26, "CITY"), ("João", "CITY"), ("Name", "C" * 16), ("[NOME]", "X")],
-)
-def test_bad_name_or_city_is_refused(name, city):
-    with pytest.raises(ValueError):
-        pix.br_code("key", name, city)
+def test_a_personal_key_is_refused_without_repeating_it():
+    body = OFFICIAL[:-4].replace(
+        f"26580014br.gov.bcb.pix0136{RANDOM_KEY}", "26330014br.gov.bcb.pix011100000000000"
+    )
+    with pytest.raises(ValueError, match="random key") as error:
+        pix.check_donation_code(with_crc(body))
+    assert "00000000000" not in str(error.value)
+
+
+def test_a_fixed_amount_is_refused():
+    body = OFFICIAL[:-4].replace("5303986", "5303986540520.00")
+    with pytest.raises(ValueError, match="fixed amount"):
+        pix.check_donation_code(with_crc(body))
+
+
+def test_the_published_code_is_accepted():
+    donations = (Path(__file__).parent.parent / "website" / "donations.toml").read_text(encoding="utf-8")
+    code = next(line for line in donations.splitlines() if line.startswith("code = ")).split('"')[1]
+    assert pix.check_donation_code(code) == code
