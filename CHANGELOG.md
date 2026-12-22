@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **New version notice.** When the app starts and once a day, Coruja asks GitHub for the
+  latest release. If there is a newer one, a notice in the camera list links to the download
+  page and to what changed; "Not now" hides it until the next version. Only the app version is
+  sent, and the check can be turned off in ⚙ Settings › Check for new versions.
+
 ## [2.1.0] - 2026-12-18
 
 ### Added

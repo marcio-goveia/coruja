@@ -528,6 +528,24 @@ _TABLE = [
         "✗ Sem vídeo: confira o IP, a conta da câmera e se ela está ligada.",
         "✗ Sin video: revisa la IP, la cuenta de la cámara y que esté encendida.",
     ),
+    (
+        "Check for new versions",
+        "Verificar se há novas versões",
+        "Buscar nuevas versiones",
+    ),
+    (
+        "Once a day, Coruja asks GitHub for the latest version. Nothing about you or your cameras is sent.",
+        "Uma vez por dia, o Coruja pergunta ao GitHub qual é a versão mais recente. Nada sobre você ou suas câmeras é enviado.",
+        "Una vez al día, Coruja consulta a GitHub cuál es la última versión. No se envía nada sobre ti ni tus cámaras.",
+    ),
+    (
+        "Coruja {version} is available",
+        "O Coruja {version} está disponível",
+        "Coruja {version} está disponible",
+    ),
+    ("Download", "Baixar", "Descargar"),
+    ("What’s new", "Novidades", "Novedades"),
+    ("Not now", "Agora não", "Ahora no"),
 ]
 
 _TRANSLATIONS = {

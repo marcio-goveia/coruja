@@ -6,8 +6,17 @@ import os
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QByteArray, QEvent, QSize, QStandardPaths, Qt, QTimer
-from PySide6.QtGui import QAction, QCloseEvent, QHideEvent, QIcon, QImage, QKeySequence, QShowEvent
+from PySide6.QtCore import QByteArray, QEvent, QSize, QStandardPaths, Qt, QTimer, QUrl
+from PySide6.QtGui import (
+    QAction,
+    QCloseEvent,
+    QDesktopServices,
+    QHideEvent,
+    QIcon,
+    QImage,
+    QKeySequence,
+    QShowEvent,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -37,6 +46,7 @@ from ..notifications import Notifier
 from ..resources import ICON_PATH, new_media_path
 from ..session import CameraManager, CameraSession, View
 from ..stream import ffmpeg_available
+from ..updates import Release, UpdateChecker, download_page
 from . import camera_dialog
 from .alerts_tab import AlertsTab
 from .cameras_view import CameraNav, MosaicView, camera_status
@@ -145,6 +155,17 @@ class MainWindow(QMainWindow):
         self._status_timer.setInterval(STATUS_REFRESH_MS)
         self._status_timer.timeout.connect(self._refresh_status)
         self._status_timer.start()
+
+        self.updates = UpdateChecker(self)
+        self._dismissed_update = ""  # "Not now": hidden until a newer version or the next start
+        notice = self.nav.update_notice
+        self.updates.available.connect(self._on_update_available)
+        notice.download_requested.connect(
+            lambda: QDesktopServices.openUrl(QUrl(download_page(i18n.current_language())))
+        )
+        notice.notes_requested.connect(self._open_release_notes)
+        notice.dismissed.connect(self._dismiss_update)
+        self.updates.set_enabled(self.cfg.check_updates)
 
         if self.cfg.cameras:
             QTimer.singleShot(0, self.start_all)
@@ -508,6 +529,18 @@ class MainWindow(QMainWindow):
                 tr("High CPU use: your computer is struggling with this many cameras."), 15000
             )
 
+    def _on_update_available(self, release: Release) -> None:
+        if release.version != self._dismissed_update:
+            self.nav.update_notice.show_release(release)
+
+    def _open_release_notes(self) -> None:
+        if self.updates.latest is not None:
+            QDesktopServices.openUrl(QUrl(self.updates.latest.notes_url))
+
+    def _dismiss_update(self) -> None:
+        if self.updates.latest is not None:
+            self._dismissed_update = self.updates.latest.version
+
     def _refresh_status(self) -> None:
         for each in self.cameras.sessions:
             self._on_camera_changed(each.id)  # alert badges expire, connection states change
@@ -601,6 +634,7 @@ class MainWindow(QMainWindow):
         self.pip.blockSignals(True)
         self.pip.close()
         self._status_timer.stop()
+        self.updates.set_enabled(False)
         self._closed = True
         self._save_settings()
         self.audio_player.set_enabled(False)
@@ -903,6 +937,9 @@ class MainWindow(QMainWindow):
             return
         self._save_settings()
         self.apply_tray_settings()
+        self.updates.set_enabled(self.cfg.check_updates)
+        if not self.cfg.check_updates:
+            self.nav.update_notice.hide()
         self.cameras.apply_history()
         self._show_events()
         if i18n.resolve(self.cfg.language) != previous_language and self._confirm_restart(previous_language):

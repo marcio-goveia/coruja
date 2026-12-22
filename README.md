@@ -45,6 +45,8 @@ Brazilian Portuguese.
 - Interface language: English, Español, Português (Brasil) or the system default (⚙ Settings)
 - System tray icon with quick actions (show/hide, PiP, sound, alerts, photo, recording, quit);
   optionally keeps running in the tray when the window is closed. Both can be turned off in ⚙ Settings
+- New version notice: once a day Coruja asks GitHub for the latest release and, if there is a
+  newer one, shows a notice with a link to download it (see [Privacy](#privacy))
 
 ## Installation
 
@@ -182,6 +184,15 @@ macOS Keychain); everything else goes to `config.json` in the settings folder (s
 
 Too many failed login attempts make the camera block local access for about 30 minutes.
 
+## Privacy
+
+Video, audio, alerts and the event history stay on your computer and your local network:
+Coruja has no account and no server of its own. Its only access to the internet is the
+check for new versions, a request for the latest release to the GitHub API
+(`api.github.com`) when the app starts and once a day. It carries only the app version
+(in the User-Agent header); nothing about you or your cameras. Turn it off in ⚙ Settings ›
+*Check for new versions*.
+
 ## Wayland (Linux)
 
 On GNOME/Wayland the app runs through XWayland so the PiP window can stay on top.
@@ -233,7 +244,13 @@ nuvem), ligadas ou desligadas por câmera, com o nome da câmera na notificaçã
 os alertas"; câmeras fora da tela continuam vigiando, em qualidade baixa para poupar recursos; histórico de eventos com fotos, que
 pode ser mantido na pasta que você escolher, com limpeza automática opcional (⚙ Configurações); ícone na bandeja do sistema com ações rápidas,
 que pode continuar rodando ao fechar a janela (as duas opções podem ser desligadas em
-⚙ Configurações).
+⚙ Configurações); aviso de nova versão.
+
+**Privacidade:** vídeo, áudio, alertas e histórico ficam no seu computador e na sua rede; o
+Coruja não tem conta nem servidor próprio. O único acesso à internet é a verificação de novas
+versões: ao abrir e uma vez por dia, o app pergunta ao GitHub qual é a versão mais recente,
+enviando apenas a versão do app. Para desligar: ⚙ Configurações › *Verificar se há novas
+versões*.
 
 **Instalação:** baixe o pacote do seu sistema na página de
 [Releases](https://github.com/marcio-goveia/coruja/releases). Todos já trazem Python, Qt e

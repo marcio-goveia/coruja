@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from coruja.config import CameraConfig
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
@@ -26,6 +28,10 @@ def isolated_home(tmp_path, monkeypatch):
         keyring, "set_password", lambda service, name, value: secrets.update({(service, name): value})
     )
     monkeypatch.setattr(keyring, "delete_password", lambda service, name: secrets.pop((service, name)))
+
+    from coruja import updates
+
+    monkeypatch.setattr(updates, "fetch_latest", lambda: None)  # tests never ask GitHub
     return secrets
 
 
@@ -95,3 +101,43 @@ def test_video(tmp_path_factory) -> Path:
     if result.returncode != 0:
         pytest.skip("this ffmpeg cannot encode H.264 test media")
     return path
+
+
+def cameras(count: int) -> list[CameraConfig]:
+
+    names = ["Living room", "Nursery", "Garage", "Porch"]
+    return [
+        CameraConfig(name=names[i % 4], host=f"192.0.2.{i + 1}", rtsp_user="u", notify_cry=False)
+        for i in range(count)
+    ]
+
+
+@pytest.fixture
+def make_window(qtbot, monkeypatch, notifier):
+    """Main windows with the cameras, ffmpeg, the tray and notifications stubbed out."""
+    from coruja import i18n
+    from coruja import session as session_module
+    from coruja.camera import CameraController
+    from coruja.config import Config
+    from coruja.ui import main_window as main_window_module
+    from coruja.ui.main_window import MainWindow
+
+    monkeypatch.setattr(main_window_module, "ffmpeg_available", lambda: False)
+    monkeypatch.setattr(session_module, "ffmpeg_available", lambda: False)
+    monkeypatch.setattr(main_window_module, "tray_available", lambda: True)
+    monkeypatch.setattr(main_window_module, "Notifier", lambda *_args, **_kwargs: notifier)
+    monkeypatch.setattr(CameraController, "open_session", lambda self: None)
+    windows: list[MainWindow] = []
+
+    def make(count: int = 1, **settings) -> MainWindow:
+        window = MainWindow(Config(cameras=cameras(count), **settings))
+        qtbot.addWidget(window)
+        windows.append(window)
+        window.show()
+        qtbot.waitExposed(window)
+        return window
+
+    yield make
+    for window in windows:
+        window.quit_app()
+    i18n.set_language("en")
