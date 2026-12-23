@@ -415,6 +415,7 @@ def test_apply_starts_the_script_detached(monkeypatch, tar_install):
     script = Path(command[-1])
     assert script.parent == selfupdate.work_dir()
     assert "pid=42" in script.read_text() if sys.platform != "win32" else True
+    assert kwargs["stdout"].name == str(selfupdate.apply_log())
     assert kwargs["stdin"] == subprocess.DEVNULL and "_PYI_APPLICATION_HOME_DIR" not in kwargs["env"]
 
 

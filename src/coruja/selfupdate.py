@@ -255,6 +255,11 @@ def work_dir() -> Path:
     return app_dir("cache") / "update"
 
 
+def apply_log() -> Path:
+    """What the last update script said; beside the app log, so it outlives cleanup()."""
+    return app_dir("state") / "update.log"
+
+
 def prepare(
     installation: Installation,
     version: str,
@@ -327,6 +332,7 @@ def posix_script(update: PreparedUpdate, pid: int, relaunch: bool) -> str:
         "#!/bin/sh",
         f"# Update Coruja to {update.version}: runs after the app has quit.",
         f"pid={pid}; target={q(str(inst.target))}; new={q(str(update.file))}",
+        f'echo "$(date): update to Coruja {update.version} ({inst.kind.value}) of $target"',
         "i=0",
         'while kill -0 "$pid" 2>/dev/null; do',
         f'  i=$((i + 1)); [ "$i" -gt {WAIT_FOR_EXIT_S * 2} ] && {{ echo "Coruja did not quit"; exit 1; }}',
@@ -365,6 +371,7 @@ def windows_script(update: PreparedUpdate, pid: int, relaunch: bool) -> str:
     scope = "/ALLUSERS" if inst.all_users else "/CURRENTUSER"
     lines = [
         f"# Update Coruja to {update.version}: runs after the app has quit.",
+        f'"$(Get-Date): " + {q(f"update to Coruja {update.version} ({inst.kind.value}) in {inst.target}")}',
         f"Wait-Process -Id {pid} -Timeout {WAIT_FOR_EXIT_S} -ErrorAction SilentlyContinue",
         f"if (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{ 'Coruja did not quit'; exit 1 }}",
         "try {",
@@ -383,7 +390,8 @@ def apply(update: PreparedUpdate, pid: int | None = None, relaunch: bool = False
     pid = os.getpid() if pid is None else pid
     folder = work_dir()
     folder.mkdir(parents=True, exist_ok=True)
-    output = (folder / "apply.log").open("w")
+    apply_log().parent.mkdir(parents=True, exist_ok=True)
+    output = apply_log().open("w")
     kwargs: dict = {"stdin": subprocess.DEVNULL, "stdout": output, "stderr": subprocess.STDOUT}
     kwargs["env"], kwargs["cwd"] = clean_environment(), str(Path.home())
     if update.installation.kind == Kind.WINDOWS_SETUP:
