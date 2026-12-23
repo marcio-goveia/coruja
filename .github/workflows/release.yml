@@ -24,6 +24,14 @@ jobs:
             test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
           fi
           grep -q "## \[$version\]" CHANGELOG.md || { echo "CHANGELOG.md has no [$version] section"; exit 1; }
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Check that the update signing key matches the public key in the app
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          echo "signing check" > "$RUNNER_TEMP/SHA256SUMS"
+          uv run packaging/sign.py sign "$RUNNER_TEMP/SHA256SUMS"
+          uv run packaging/sign.py verify "$RUNNER_TEMP/SHA256SUMS"
 
   linux:
     needs: version
@@ -142,8 +150,14 @@ jobs:
           pattern: packages-*
           path: dist
           merge-multiple: true
-      - name: Checksums
-        run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Checksums, signed (the app installs an update only if this signature is good)
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          (cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+          uv run packaging/sign.py sign dist/SHA256SUMS
+          uv run packaging/sign.py verify dist/SHA256SUMS
       - name: Release notes from CHANGELOG.md
         run: |
           version="${GITHUB_REF_NAME#v}"

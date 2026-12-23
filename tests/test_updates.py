@@ -175,7 +175,7 @@ def test_notice_in_the_window(qtbot, make_window, opened):
     announce(qtbot, window, NEWER)
     assert notice.isVisible()
     assert notice.title.text() == "Coruja 99.0.0 is available"
-    notice.download.click()
+    notice.button.click()
     notice.links.linkActivated.emit("notes")
     assert opened == ["https://marcio-goveia.github.io/coruja/#download", NEWER.notes_url]
 
@@ -185,7 +185,7 @@ def test_download_page_in_portuguese(qtbot, make_window, opened):
     window = make_window()
     announce(qtbot, window, NEWER)
     assert window.nav.update_notice.title.text() == "O Coruja 99.0.0 está disponível"
-    window.nav.update_notice.download.click()
+    window.nav.update_notice.button.click()
     assert opened == ["https://marcio-goveia.github.io/coruja/pt-br/#download"]
 
 
@@ -249,3 +249,9 @@ def test_a_window_without_the_check_never_asks(qtbot, make_window, monkeypatch):
     make_window(check_updates=False)
     qtbot.wait(200)
     assert calls == []
+
+
+def test_pretend_version_for_testing_updates(monkeypatch):
+    assert not updates.is_newer(__version__)
+    monkeypatch.setenv("CORUJA_PRETEND_VERSION", "0.0.1")
+    assert updates.is_newer(__version__)

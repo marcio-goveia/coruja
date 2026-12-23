@@ -24,6 +24,7 @@ dependencies = [
     "requests>=2.31",
     "keyring>=24",
     "psutil>=6",
+    "cryptography>=42",  # Ed25519, to check update signatures (pytapo needs it too)
 ]
 
 [project.urls]

@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import APP_ID, APP_NAME, i18n
+from .. import APP_ID, APP_NAME, i18n, selfupdate
 from .. import config as config_mod
 from ..alerts import AlertEvent
 from ..audio import AudioPlayer
@@ -44,6 +44,7 @@ from ..i18n import tr
 from ..imaging import save_jpeg
 from ..notifications import Notifier
 from ..resources import ICON_PATH, new_media_path
+from ..selfupdate import PreparedUpdate, Updater
 from ..session import CameraManager, CameraSession, View
 from ..stream import ffmpeg_available
 from ..updates import Release, UpdateChecker, download_page
@@ -165,6 +166,15 @@ class MainWindow(QMainWindow):
         )
         notice.notes_requested.connect(self._open_release_notes)
         notice.dismissed.connect(self._dismiss_update)
+        # One-click update, where this copy can replace itself (see selfupdate.detect).
+        self.installation = selfupdate.detect()
+        self.pending_update: PreparedUpdate | None = None  # installed when the app quits
+        self.updater = Updater(self)
+        self.updater.progress.connect(self._on_update_progress)
+        self.updater.ready.connect(self._on_update_ready)
+        self.updater.failed.connect(self._on_update_failed)
+        notice.update_requested.connect(self._start_update)
+        notice.restart_requested.connect(self._restart_to_update)
         self.updates.set_enabled(self.cfg.check_updates)
 
         if self.cfg.cameras:
@@ -530,8 +540,33 @@ class MainWindow(QMainWindow):
             )
 
     def _on_update_available(self, release: Release) -> None:
+        if self.updater.busy or self.pending_update is not None:
+            return  # one update at a time; a newer one is offered after the next start
         if release.version != self._dismissed_update:
-            self.nav.update_notice.show_release(release)
+            self.nav.update_notice.show_release(release, can_install=self.installation is not None)
+
+    def _start_update(self) -> None:
+        if self.installation is None or self.updates.latest is None:
+            return
+        self.nav.update_notice.show_progress(self.updates.latest.version, 0)
+        self.updater.start(self.installation, self.updates.latest.version)
+
+    def _on_update_progress(self, percent: int) -> None:
+        if self.updates.latest is not None:
+            self.nav.update_notice.show_progress(self.updates.latest.version, percent)
+
+    def _on_update_ready(self, update: PreparedUpdate) -> None:
+        self.pending_update = update
+        self.nav.update_notice.show_ready(update.version)
+
+    def _on_update_failed(self, reason: str) -> None:
+        if self.updates.latest is not None:
+            self.nav.update_notice.show_failed(self.updates.latest.version, reason)
+
+    def _restart_to_update(self) -> None:
+        """The user chose to restart now: quit for real; app.main installs and starts the new copy."""
+        self.restart_requested = True
+        self.quit_app()
 
     def _open_release_notes(self) -> None:
         if self.updates.latest is not None:
@@ -938,8 +973,8 @@ class MainWindow(QMainWindow):
         self._save_settings()
         self.apply_tray_settings()
         self.updates.set_enabled(self.cfg.check_updates)
-        if not self.cfg.check_updates:
-            self.nav.update_notice.hide()
+        if not self.cfg.check_updates and self.nav.update_notice.state == "available":
+            self.nav.update_notice.hide()  # an update already chosen goes on
         self.cameras.apply_history()
         self._show_events()
         if i18n.resolve(self.cfg.language) != previous_language and self._confirm_restart(previous_language):
