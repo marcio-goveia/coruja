@@ -6,6 +6,7 @@ import hashlib
 import http.server
 import io
 import os
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -25,7 +26,7 @@ from .test_updates import announce
 VERSION = "9.9.9"
 ROOT = Path(__file__).parent.parent
 GONE = 0x3FFFFFF0  # a process id that does not exist (the app has quit)
-posix_only = pytest.mark.skipif(sys.platform == "win32", reason="POSIX shell script")
+posix_only = pytest.mark.skipif(sys.platform == "win32", reason="POSIX paths and shell")
 
 
 def _public(key: Ed25519PrivateKey) -> str:
@@ -94,6 +95,7 @@ def test_run_from_source_only_gets_the_notice():
     assert selfupdate.detect(frozen=False) is None
 
 
+@posix_only
 def test_linux_kinds(tmp_path, monkeypatch):
     linux = functools.partial(selfupdate.detect, system="linux", frozen=True, machine="x86_64")
     image = tmp_path / "Coruja.AppImage"
@@ -107,9 +109,9 @@ def test_linux_kinds(tmp_path, monkeypatch):
     assert linux(str(exe), {"FLATPAK_ID": "io.github.marcio_goveia.Coruja"}) is None
     assert selfupdate.detect(str(exe), {}, "linux", True, machine="aarch64") is None  # no such package
 
-    monkeypatch.setattr(selfupdate.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
     assert linux("/opt/coruja/coruja", {}) == Installation(Kind.DEB, Path("/opt/coruja"))
-    monkeypatch.setattr(selfupdate.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
     assert linux("/opt/coruja/coruja", {}) is None  # no pkexec to ask for the password
 
 
@@ -351,6 +353,7 @@ def test_macos_script_opens_the_app():
     assert "exec" not in selfupdate.posix_script(update, 1, relaunch=False)
 
 
+@posix_only
 def test_script_quotes_paths(tmp_path):
     odd = Installation(Kind.APPIMAGE, Path("/home/a b/it's $HOME.AppImage"))
     script = selfupdate.posix_script(PreparedUpdate(odd, VERSION, odd.staged), 1, relaunch=False)
@@ -407,9 +410,7 @@ def test_clean_environment():
 
 def test_apply_starts_the_script_detached(monkeypatch, tar_install):
     started = []
-    monkeypatch.setattr(
-        selfupdate.subprocess, "Popen", lambda command, **kwargs: started.append((command, kwargs))
-    )
+    monkeypatch.setattr(subprocess, "Popen", lambda command, **kwargs: started.append((command, kwargs)))
     selfupdate.apply(PreparedUpdate(tar_install, VERSION, tar_install.staged), pid=42, relaunch=True)
     ((command, kwargs),) = started
     script = Path(command[-1])
