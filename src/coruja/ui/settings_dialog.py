@@ -1,4 +1,4 @@
-"""App settings: language, tray, where passwords are kept and the event history."""
+"""App settings: language, tray, where passwords are kept, updates and the event history."""
 
 import tempfile
 from pathlib import Path
@@ -54,9 +54,20 @@ class SettingsDialog(QDialog):
                 checkbox.setEnabled(False)
                 checkbox.setToolTip(tr("This desktop has no system tray."))
 
+        self.check_updates = self._checkbox(tr("Check for new versions"), cfg.check_updates)
+
         form.addRow(tr("Language"), self.language)
-        for checkbox in (self.use_keyring, self.tray, self.close_to_tray):
+        for checkbox in (self.use_keyring, self.tray, self.close_to_tray, self.check_updates):
             form.addRow("", checkbox)
+        updates_hint = QLabel(
+            tr(
+                "Once a day, Coruja asks GitHub for the latest version. Nothing about you or your cameras "
+                "is sent."
+            )
+        )
+        updates_hint.setObjectName("hint")
+        updates_hint.setWordWrap(True)
+        form.addRow("", updates_hint)
         self._add_history_rows(form)
         hint = QLabel(tr("Cameras are added and edited in the list on the left (Manage cameras)."))
         hint.setObjectName("hint")
@@ -143,4 +154,5 @@ class SettingsDialog(QDialog):
         cfg.use_keyring = self.use_keyring.isChecked()
         cfg.tray_enabled = self.tray.isChecked()
         cfg.close_to_tray = self.close_to_tray.isChecked()
+        cfg.check_updates = self.check_updates.isChecked()
         self.accept()

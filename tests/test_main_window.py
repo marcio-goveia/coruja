@@ -4,15 +4,12 @@ import time
 from types import SimpleNamespace
 
 import numpy as np
-import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QMessageBox
 
 from coruja import config as config_mod
 from coruja import i18n, resources
-from coruja import session as session_module
-from coruja.camera import CameraController
 from coruja.config import CameraConfig, Config
 from coruja.session import Demand, View
 from coruja.ui import camera_dialog
@@ -20,36 +17,7 @@ from coruja.ui import main_window as main_window_module
 from coruja.ui.main_window import MainWindow
 from coruja.ui.video_bar import VideoBar
 
-
-def cameras(count: int) -> list[CameraConfig]:
-    names = ["Living room", "Nursery", "Garage", "Porch"]
-    return [
-        CameraConfig(name=names[i % 4], host=f"192.0.2.{i + 1}", rtsp_user="u", notify_cry=False)
-        for i in range(count)
-    ]
-
-
-@pytest.fixture
-def make_window(qtbot, monkeypatch, notifier):
-    monkeypatch.setattr(main_window_module, "ffmpeg_available", lambda: False)
-    monkeypatch.setattr(session_module, "ffmpeg_available", lambda: False)
-    monkeypatch.setattr(main_window_module, "tray_available", lambda: True)
-    monkeypatch.setattr(main_window_module, "Notifier", lambda *_args, **_kwargs: notifier)
-    monkeypatch.setattr(CameraController, "open_session", lambda self: None)
-    windows: list[MainWindow] = []
-
-    def make(count: int = 1, **settings) -> MainWindow:
-        window = MainWindow(Config(cameras=cameras(count), **settings))
-        qtbot.addWidget(window)
-        windows.append(window)
-        window.show()
-        qtbot.waitExposed(window)
-        return window
-
-    yield make
-    for window in windows:
-        window.quit_app()
-    i18n.set_language("en")
+from .conftest import cameras
 
 
 def test_tabs_in_every_language(qtbot, make_window):

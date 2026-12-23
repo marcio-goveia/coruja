@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 from ..i18n import tr
 from ..session import CameraSession
 from .icons import icon
+from .update_notice import UpdateNotice
 from .video import VideoView
 
 GREEN = "#46c37b"
@@ -173,6 +174,8 @@ class CameraNav(QFrame):
         self.overload.setWordWrap(True)
         self.overload.hide()
         layout.addWidget(self.overload)
+        self.update_notice = UpdateNotice()
+        layout.addWidget(self.update_notice)
 
         add = QPushButton(tr("Add camera"))
         add.setObjectName("navadd")

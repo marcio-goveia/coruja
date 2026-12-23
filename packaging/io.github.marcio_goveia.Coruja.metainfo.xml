@@ -56,6 +56,12 @@
     <internet>offline-only</internet>
   </requires>
   <releases>
+    <release version="2.2.0" date="2026-12-22">
+      <description>
+        <p>Coruja now tells you when a new version is available, with a link to download it. The
+          check sends only the app version and can be turned off in Settings.</p>
+      </description>
+    </release>
     <release version="2.1.0" date="2026-12-18">
       <description>
         <p>Several cameras, in a mosaic or one large, with network search to add them. A new Events
