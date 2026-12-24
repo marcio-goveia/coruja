@@ -427,3 +427,11 @@ def test_settings_and_camera_menu(qtbot, make_window, monkeypatch):
     actions["Reboot camera…"].trigger()
     actions["Edit camera…"].trigger()
     assert calls == ["settings", "reboot", window.selected.id]
+
+
+def test_version_in_the_status_bar(qtbot, make_window):
+    from coruja import __version__
+
+    window = make_window()
+    assert window.version_label.text() == f"Coruja {__version__}"
+    assert window.version_label.isVisible()

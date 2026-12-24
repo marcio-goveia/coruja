@@ -546,6 +546,36 @@ _TABLE = [
     ("Download", "Baixar", "Descargar"),
     ("What’s new", "Novidades", "Novedades"),
     ("Not now", "Agora não", "Ahora no"),
+    ("Update", "Atualizar", "Actualizar"),
+    ("Downloading Coruja {version}…", "Baixando o Coruja {version}…", "Descargando Coruja {version}…"),
+    ("Coruja {version} is ready", "O Coruja {version} está pronto", "Coruja {version} está listo"),
+    (
+        "It will be installed when you quit Coruja.",
+        "Ele será instalado quando você sair do Coruja.",
+        "Se instalará cuando salgas de Coruja.",
+    ),
+    ("Restart now", "Reiniciar agora", "Reiniciar ahora"),
+    (
+        "Could not update to Coruja {version}",
+        "Não foi possível atualizar para o Coruja {version}",
+        "No se pudo actualizar a Coruja {version}",
+    ),
+    (
+        "The download failed. Check the internet connection.",
+        "O download falhou. Verifique a conexão com a internet.",
+        "La descarga falló. Revisa la conexión a internet.",
+    ),
+    (
+        "The file is not signed by the Coruja project, so it was not installed.",
+        "O arquivo não tem a assinatura do projeto Coruja, por isso não foi instalado.",
+        "El archivo no tiene la firma del proyecto Coruja, así que no se instaló.",
+    ),
+    (
+        "The new version could not be prepared.",
+        "Não foi possível preparar a nova versão.",
+        "No se pudo preparar la nueva versión.",
+    ),
+    ("Try again", "Tentar de novo", "Reintentar"),
 ]
 
 _TRANSLATIONS = {

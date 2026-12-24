@@ -64,6 +64,32 @@ def _check_ai(report: _Report) -> None:
         report.check("yamnet model", False, str(exc))
 
 
+def _check_update_signature(report: _Report) -> None:
+    """Updates can be verified: the built-in key loads and Ed25519 works in this build."""
+    import base64
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from .selfupdate import PUBLIC_KEYS, UpdateError, verify_checksums
+
+    try:
+        key = Ed25519PrivateKey.generate()
+        raw = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        sums = b"0" * 64 + b"  coruja.deb\n"
+        good = verify_checksums(sums, key.sign(sums), (base64.b64encode(raw).decode(),)) == {
+            "coruja.deb": "0" * 64
+        }
+        try:
+            verify_checksums(sums, key.sign(sums), PUBLIC_KEYS)  # not signed by the project
+            refused = False
+        except UpdateError:
+            refused = True
+        report.check("update signature", good and refused)
+    except Exception as exc:
+        report.check("update signature", False, str(exc))
+
+
 def _check_ffmpeg(report: _Report) -> None:
     ffmpeg = ffmpeg_path()
     version = _run([ffmpeg, "-hide_banner", "-version"]).split("\n", 1)[0] if ffmpeg else ""
@@ -86,6 +112,7 @@ def run(report_path: str | None = None) -> int:
     report.check("sounds", all((SOUNDS_DIR / name).exists() for name in ("alert.wav", "chime.wav")))
     report.check("icon", ICON_PATH.exists())
     _check_ffmpeg(report)
+    _check_update_signature(report)
     for module in MODULES:
         try:
             importlib.import_module(module)

@@ -64,6 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     log.info("%s %s starting on %s (log: %s)", APP_NAME, __version__, sys.platform, log_file())
     _prefer_xwayland()
 
+    from . import selfupdate
     from .ui.main_window import MainWindow  # after the platform choice
     from .ui.style import apply_theme
 
@@ -74,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setQuitOnLastWindowClosed(False)  # may keep running in the tray; quitting is explicit
     import_legacy_settings()  # first start after the rename from "Tapo C200"
     delete_stored_alert_photos()
+    selfupdate.cleanup(selfupdate.detect())  # what an earlier update left behind
     cfg = config_mod.load()
     i18n.set_language(cfg.language)
     i18n.install_qt_translations(app)
@@ -82,6 +84,12 @@ def main(argv: list[str] | None = None) -> int:
     window = MainWindow(cfg)
     window.show()
     exit_code = app.exec()
+    if window.pending_update is not None:
+        try:
+            selfupdate.apply(window.pending_update, relaunch=window.restart_requested)
+            return exit_code
+        except OSError:
+            log.exception("Could not start the update")
     if window.restart_requested:
         _restart()
     return exit_code

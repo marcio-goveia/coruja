@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-23
+
+### Added
+
+- **One-click update** (issue #4). In the new version notice, **Update** downloads the new
+  version, checks it and installs it when you quit Coruja, or right away with **Restart now**.
+  Coruja never restarts by itself, so the cameras keep running until you choose. Works with the
+  Windows installer, the macOS app, the AppImage, the `.tar.gz` and the `.deb` (which asks for
+  the administrator password); Flatpak and the Windows portable `.zip` keep the link to the
+  download page.
+- **Signed releases.** `SHA256SUMS` now comes with `SHA256SUMS.sig`, an Ed25519 signature made
+  by the release workflow. The app installs an update only if this signature matches the key
+  built into it and the file matches the signed checksum.
+- **Version number** in the bottom right corner of the window.
+
 ## [2.2.0] - 2026-12-22
 
 ### Added
@@ -175,6 +190,9 @@ First release.
 
 `SHA256SUMS` lists the checksums of every file.
 
+[2.3.0]: https://github.com/marcio-goveia/coruja/releases/tag/v2.3.0
+[2.2.0]: https://github.com/marcio-goveia/coruja/releases/tag/v2.2.0
+[2.1.0]: https://github.com/marcio-goveia/coruja/releases/tag/v2.1.0
 [2.0.1]: https://github.com/marcio-goveia/coruja/releases/tag/v2.0.1
 [2.0.0]: https://github.com/marcio-goveia/coruja/releases/tag/v2.0.0
 [1.1.0]: https://github.com/marcio-goveia/coruja/releases/tag/v1.1.0

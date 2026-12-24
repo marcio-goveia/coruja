@@ -46,7 +46,12 @@ Brazilian Portuguese.
 - System tray icon with quick actions (show/hide, PiP, sound, alerts, photo, recording, quit);
   optionally keeps running in the tray when the window is closed. Both can be turned off in ⚙ Settings
 - New version notice: once a day Coruja asks GitHub for the latest release and, if there is a
-  newer one, shows a notice with a link to download it (see [Privacy](#privacy))
+  newer one, shows a notice (see [Privacy](#privacy))
+- One-click update with the Windows installer, the macOS app, the AppImage, the `.tar.gz` and the
+  `.deb` (which asks for the administrator password): Coruja downloads the new version, checks
+  its signature and installs it when you quit, or right away with **Restart now**. It never
+  restarts by itself, so the cameras keep running until you choose. Flatpak and the Windows
+  portable `.zip` get the notice with a link to the download page
 
 ## Installation
 
@@ -72,7 +77,10 @@ The Linux `.deb`, AppImage and `.tar.gz` need an x86_64 distribution with glibc 
 
 The Windows and macOS packages are not signed with a paid developer certificate yet, so the
 system warns about them the first time. Check the download against `SHA256SUMS` from the
-release page if you want to be sure it is the published file.
+release page if you want to be sure it is the published file. `SHA256SUMS` is signed with the
+project's key ([`packaging/update-signing-key.pub`](packaging/update-signing-key.pub)); the
+app's one-click update installs only files listed there. To check the signature yourself:
+`openssl pkeyutl -verify -pubin -inkey update-signing-key.pub -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig`.
 
 - **Windows (SmartScreen):** if "Windows protected your PC" appears, click **More info**, then
   **Run anyway**. This is needed only once, for the installer. To check the file first:
@@ -190,7 +198,8 @@ Video, audio, alerts and the event history stay on your computer and your local 
 Coruja has no account and no server of its own. Its only access to the internet is the
 check for new versions, a request for the latest release to the GitHub API
 (`api.github.com`) when the app starts and once a day. It carries only the app version
-(in the User-Agent header); nothing about you or your cameras. Turn it off in ⚙ Settings ›
+(in the User-Agent header); nothing about you or your cameras. When you click **Update**,
+the new version is downloaded from GitHub too. Turn the check off in ⚙ Settings ›
 *Check for new versions*.
 
 ## Wayland (Linux)
@@ -244,12 +253,16 @@ nuvem), ligadas ou desligadas por câmera, com o nome da câmera na notificaçã
 os alertas"; câmeras fora da tela continuam vigiando, em qualidade baixa para poupar recursos; histórico de eventos com fotos, que
 pode ser mantido na pasta que você escolher, com limpeza automática opcional (⚙ Configurações); ícone na bandeja do sistema com ações rápidas,
 que pode continuar rodando ao fechar a janela (as duas opções podem ser desligadas em
-⚙ Configurações); aviso de nova versão.
+⚙ Configurações); aviso de nova versão e atualização com um clique (instalador do Windows, app
+do macOS, AppImage, `.tar.gz` e `.deb`, que pede a senha de administrador): o Coruja baixa a
+nova versão, confere a assinatura e instala quando você sair, ou na hora com **Reiniciar
+agora**. Ele nunca reinicia sozinho, então as câmeras continuam funcionando até você decidir.
 
 **Privacidade:** vídeo, áudio, alertas e histórico ficam no seu computador e na sua rede; o
 Coruja não tem conta nem servidor próprio. O único acesso à internet é a verificação de novas
 versões: ao abrir e uma vez por dia, o app pergunta ao GitHub qual é a versão mais recente,
-enviando apenas a versão do app. Para desligar: ⚙ Configurações › *Verificar se há novas
+enviando apenas a versão do app. Ao clicar em **Atualizar**, a nova versão também é baixada do
+GitHub. Para desligar a verificação: ⚙ Configurações › *Verificar se há novas
 versões*.
 
 **Instalação:** baixe o pacote do seu sistema na página de
@@ -270,7 +283,9 @@ um ffmpeg mínimo.
 
 **Primeira execução no Windows e no macOS (app sem assinatura):** os pacotes ainda não são
 assinados com certificado de desenvolvedor, então o sistema avisa na primeira vez. Se quiser,
-confira o arquivo com o `SHA256SUMS` da página da release.
+confira o arquivo com o `SHA256SUMS` da página da release. Esse arquivo é assinado com a chave
+do projeto (`packaging/update-signing-key.pub`), e a atualização com um clique só instala o que
+estiver nele.
 
 - **Windows (SmartScreen):** se aparecer "O Windows protegeu o computador", clique em
   **Mais informações** e depois em **Executar assim mesmo**. Só é preciso uma vez, no

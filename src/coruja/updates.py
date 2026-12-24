@@ -6,6 +6,7 @@ User-Agent that GitHub asks API clients for. The check can be turned off in Sett
 """
 
 import logging
+import os
 import re
 import threading
 from collections.abc import Callable
@@ -42,8 +43,13 @@ def parse_version(text: str) -> tuple[int, int, int] | None:
     return major, minor, patch
 
 
-def is_newer(candidate: str, current: str = __version__) -> bool:
-    new, old = parse_version(candidate), parse_version(current)
+def installed_version() -> str:
+    """This version, or CORUJA_PRETEND_VERSION to test updates with the current release."""
+    return os.environ.get("CORUJA_PRETEND_VERSION") or __version__
+
+
+def is_newer(candidate: str, current: str | None = None) -> bool:
+    new, old = parse_version(candidate), parse_version(current or installed_version())
     return new is not None and old is not None and new > old
 
 
