@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import APP_ID, APP_NAME, i18n, selfupdate
+from .. import APP_ID, APP_NAME, __version__, i18n, selfupdate
 from .. import config as config_mod
 from ..alerts import AlertEvent
 from ..audio import AudioPlayer
@@ -233,6 +233,9 @@ class MainWindow(QMainWindow):
         self.setStatusBar(QStatusBar())
         self.fps_label = QLabel()
         self.statusBar().addPermanentWidget(self.fps_label)
+        self.version_label = QLabel(f"{APP_NAME} {__version__}")
+        self.version_label.setObjectName("version")
+        self.statusBar().addPermanentWidget(self.version_label)
 
     def _build_sidebar(self) -> QScrollArea:
         side = QWidget()
